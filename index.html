@@ -1,0 +1,3229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Safety Hub">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <title>Field Safety Hub 3.0 — 현장별·층별 맞춤 도면 안전관리</title>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        .floorplan-stage {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 14px;
+            overflow: hidden;
+            user-select: none;
+            touch-action: none;
+        }
+        .floorplan-bg, .floorplan-overlay {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+        .floorplan-bg { pointer-events: none; }
+        .fp-cell {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1.15;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+            border: 1px solid rgba(15, 23, 42, 0.24);
+            overflow: hidden;
+            padding: 1px;
+        }
+        .fp-cell:hover {
+            transform: scale(1.03);
+            z-index: 15;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.26);
+            border-color: #0f172a;
+        }
+        .fp-cell.selected {
+            background: rgba(245, 158, 11, 0.90) !important;
+            color: #ffffff !important;
+            border: 2px solid #b45309 !important;
+            z-index: 16;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35);
+        }
+        .fp-cell.suggested {
+            border: 2px dashed #2563eb !important;
+            box-shadow: inset 0 0 0 2px rgba(37, 99, 235, 0.2);
+        }
+        .draw-preview-box {
+            position: absolute;
+            border: 2px dashed #2563eb;
+            background: rgba(37, 99, 235, 0.18);
+            border-radius: 4px;
+            pointer-events: none;
+            z-index: 25;
+        }
+        .uwb-worker-pin {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            margin-left: -15px;
+            margin-top: -15px;
+            border-radius: 9999px;
+            background: #2563eb;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 10px rgba(37, 99, 235, 0.6);
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            transition: left 0.25s ease, top 0.25s ease, background-color 0.2s ease;
+            pointer-events: none;
+        }
+        .uwb-worker-pin.danger {
+            background: #dc2626;
+            box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.28), 0 2px 10px rgba(220, 38, 38, 0.7);
+        }
+        .uwb-worker-pin.lost {
+            background: #64748b;
+            border-style: dashed;
+            box-shadow: 0 0 0 5px rgba(100, 116, 139, 0.25);
+        }
+        .uwb-peer-pin {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            z-index: 26;
+            pointer-events: none;
+            transition: left 0.45s ease, top 0.45s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .uwb-peer-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 9999px;
+            border: 2.5px solid #ffffff;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.32);
+        }
+        .uwb-peer-label {
+            margin-top: 2px;
+            padding: 1px 5px;
+            border-radius: 9999px;
+            background: rgba(15, 23, 42, 0.82);
+            color: #ffffff;
+            font-size: 9px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .uwb-peer-pin.danger .uwb-peer-dot {
+            background: #dc2626 !important;
+            animation: pulseDanger 1.2s infinite;
+        }
+        .uwb-peer-pin.danger .uwb-peer-label {
+            background: #dc2626;
+        }
+        .uwb-worker-ring {
+            position: absolute;
+            border-radius: 9999px;
+            border: 2px dashed rgba(37, 99, 235, 0.5);
+            background: rgba(37, 99, 235, 0.08);
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 20;
+            transition: left 0.25s ease, top 0.25s ease;
+        }
+        .uwb-worker-ring.danger {
+            border-color: rgba(220, 38, 38, 0.85);
+            background: rgba(220, 38, 38, 0.14);
+        }
+        .uwb-worker-ring.lost {
+            border-color: rgba(100, 116, 139, 0.7);
+            background: rgba(100, 116, 139, 0.12);
+        }
+        @keyframes pulseDanger {
+            0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.55); }
+            70% { box-shadow: 0 0 0 9px rgba(225, 29, 72, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+        }
+        .hazard-pulse { animation: pulseDanger 1.8s infinite; }
+        #toastContainer {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+            width: min(92vw, 420px);
+        }
+        .toast-item {
+            pointer-events: auto;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #ffffff;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+        }
+        @media (max-width: 640px) {
+            .fp-cell { font-size: 8px; }
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-14">
+
+<!-- 상단 허브 헤더 -->
+<header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 space-y-2">
+        <!-- 1행: 로고/타이틀 + 작업자·관리자 전환 스위치 (모바일 세로에서도 항상 동일 위치 고정) -->
+        <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <div class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-slate-900 text-white flex items-center justify-center font-extrabold text-xs tracking-tight shadow-sm">FSH</div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="text-sm sm:text-lg font-extrabold text-slate-900 leading-tight truncate">Field Safety Hub 3.0</h1>
+                        <span class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">No-Login Core</span>
+                    </div>
+                    <p class="hidden sm:block text-[11px] text-slate-500">현장별·층별 맞춤 도면 · Closed-Loop 조치 · UWB 위험 노출 분석</p>
+                </div>
+            </div>
+
+            <div class="inline-flex shrink-0 rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                <button type="button" id="roleWorkerBtn" class="px-2.5 py-1 rounded-md text-xs font-bold bg-blue-600 text-white transition whitespace-nowrap">작업자</button>
+                <button type="button" id="roleAdminBtn" class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition whitespace-nowrap">관리자</button>
+            </div>
+        </div>
+
+        <!-- 2행: 현장 선택 + 작업자 프로필 (작업자/관리자 공통 고정 그리드) -->
+        <div class="grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:justify-between">
+            <div class="contents sm:flex sm:items-center sm:gap-2">
+                <select id="siteSelect" aria-label="현장 선택" class="w-full sm:w-auto min-w-0 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 truncate"></select>
+                <select id="userProfileSelect" aria-label="작업자 프로필" class="w-full sm:w-auto min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 truncate"></select>
+            </div>
+            <!-- 관리자 전용 도구 바 (모바일에서는 3행으로 깔끔하게 분리되어 위 컨트롤 위치를 밀지 않음) -->
+            <div id="adminHeaderTools" class="hidden col-span-2 grid grid-cols-2 sm:flex items-center gap-1.5">
+                <button type="button" id="btnAddSite" class="w-full sm:w-auto px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap">+ 현장 추가</button>
+                <button type="button" id="btnManageUsers" class="w-full sm:w-auto px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-xs font-bold text-indigo-700 whitespace-nowrap">+ 인원 관리</button>
+            </div>
+        </div>
+
+        <!-- 메인 내비게이션 탭 (모바일 세로에서 줄바꿈 방지) -->
+        <nav id="mainNav" class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
+            <button type="button" id="tab-home" class="tab-btn py-2 px-1 rounded-lg text-[11px] sm:text-sm font-semibold transition whitespace-nowrap bg-slate-900 text-white shadow-sm">홈</button>
+            <button type="button" id="tab-report" class="tab-btn py-2 px-1 rounded-lg text-[11px] sm:text-sm font-semibold transition whitespace-nowrap text-slate-600 hover:text-slate-900">위험 신고</button>
+            <button type="button" id="tab-heatmap" class="tab-btn py-2 px-1 rounded-lg text-[11px] sm:text-sm font-semibold transition whitespace-nowrap text-slate-600 hover:text-slate-900">히트맵</button>
+            <button type="button" id="tab-actions" class="tab-btn py-2 px-1 rounded-lg text-[11px] sm:text-sm font-semibold transition whitespace-nowrap text-slate-600 hover:text-slate-900">조치관리</button>
+            <button type="button" id="tab-uwb" class="tab-btn py-2 px-1 rounded-lg text-[11px] sm:text-sm font-semibold transition whitespace-nowrap text-slate-600 hover:text-slate-900">UWB·출입</button>
+        </nav>
+    </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-3 sm:px-5 pt-4 space-y-4">
+
+    <!-- 글로벌 UWB 근접 경고 배너 -->
+    <div id="uwbGlobalAlert" class="hidden rounded-xl bg-rose-600 text-white p-3.5 shadow-md flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:bg-rose-700 transition">
+        <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/20 font-extrabold text-sm">!</span>
+            <div>
+                <div class="text-sm font-bold" id="uwbGlobalAlertTitle">UWB 근접 위험 경고</div>
+                <div class="text-xs text-rose-100" id="uwbGlobalAlertDesc">미조치 위험 구역 반경에 진입했습니다.</div>
+            </div>
+        </div>
+        <button type="button" id="btnGoUwbFromBanner" class="px-3 py-1.5 rounded-lg bg-white text-rose-700 text-xs font-bold hover:bg-rose-50">UWB 화면 보기</button>
+    </div>
+
+    <!-- =========================================================
+         화면 1: 홈 · Closed-Loop 현장안전 대시보드
+         ========================================================= -->
+    <section id="screen-home" class="space-y-4">
+        <div class="bg-gradient-to-r from-slate-900 to-slate-800 rounded-2xl p-5 text-white shadow-sm flex flex-wrap items-center justify-between gap-4">
+            <div class="space-y-1.5 max-w-xl">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-[11px] font-semibold text-blue-200">
+                    <span id="homeSiteLabel">안전관리 실습 현장</span> · <span id="homeRoleLabel">작업자 모드</span>
+                </div>
+                <h2 class="text-lg sm:text-xl font-extrabold">작은 위험을 기록하고, 확실한 조치와 노출 분석으로 연결하세요.</h2>
+                <p class="text-xs text-slate-300">현장별·층별로 서로 다른 도면을 업로드하고, 격자 분할 또는 직접 그리기로 구역(섹터)을 자유롭게 구성할 수 있습니다.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" id="btnHomeQuickReport" class="px-4 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 text-white text-xs font-bold shadow-sm">위험 신고 등록</button>
+                <button type="button" id="btnHomeQuickHeatmap" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20">관리자 히트맵</button>
+                <button type="button" id="btnHomeOpenPlanMgr" class="px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-xs font-bold border border-amber-400/30">도면·구역 설정</button>
+                <button type="button" id="btnSeedSiteData" class="px-3.5 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-xs font-bold border border-emerald-400/30">샘플 데이터 초기화</button>
+            </div>
+        </div>
+
+        <!-- 4대 핵심 KPI -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-white rounded-2xl border border-rose-200 p-4 shadow-sm">
+                <div class="text-xs font-semibold text-rose-600">미조치 위험</div>
+                <div class="text-2xl font-extrabold text-rose-600 mt-1" id="homeKpiOpen">0건</div>
+                <div class="text-[11px] text-slate-400 mt-0.5" id="homeKpiOpenDetail">접수 0 · 확인 0 · 조치중 0</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm">
+                <div class="text-xs font-semibold text-emerald-600">조치 완료율</div>
+                <div class="text-2xl font-extrabold text-emerald-600 mt-1" id="homeKpiRate">0%</div>
+                <div class="text-[11px] text-slate-400 mt-0.5" id="homeKpiVerified">작업자 개선확인 0건</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm">
+                <div class="text-xs font-semibold text-amber-600">반복 위험 구역</div>
+                <div class="text-2xl font-extrabold text-amber-600 mt-1" id="homeKpiRepeat">0곳</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">2회 이상 누적 구역 자동 탐지</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-indigo-200 p-4 shadow-sm">
+                <div class="text-xs font-semibold text-indigo-600">위치 불확실 신고</div>
+                <div class="text-2xl font-extrabold text-indigo-600 mt-1" id="homeKpiUncertain">0건</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">UWB 보정·검증 분리 대상</div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-slate-900">반복 신고 · 고위험 우선 조치 목록</h3>
+                    <button type="button" id="btnHomeGoActions" class="text-xs font-semibold text-blue-600 hover:underline">전체 조치관리 →</button>
+                </div>
+                <div id="homePriorityList" class="space-y-2.5"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+                <h3 class="text-sm font-bold text-slate-900">Closed-Loop 4단계 상태 분포</h3>
+                <div id="homeStageBreakdown" class="space-y-2.5"></div>
+                <div class="pt-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+                    <div class="font-semibold text-slate-700">현장별·층별 도면 등록 현황</div>
+                    <div id="homePlanSummary" class="text-slate-600">기본 34섹터 도면 사용 중</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         화면 2: 위험 신고 (현장·층별 맞춤 도면 + UWB 불확실성 검증)
+         ========================================================= -->
+    <section id="screen-report" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">위험 요소 간편 신고</h2>
+                    <p class="text-xs text-slate-500">현재 현장·층에 등록된 도면과 구역을 기준으로 신고하며, 도면이 다르면 바로 변경할 수 있습니다.</p>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" id="btnSimulateUwbFix" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 shadow-xs">UWB 자동 측위 불러오기</button>
+                    <button type="button" id="btnOpenPlanMgrReport" class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-300 text-xs font-bold hover:bg-amber-100">이 층 도면·구역 설정</button>
+                    <label id="btnQuickUploadPlanWrap" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold hover:bg-slate-200 cursor-pointer">
+                        빠른 도면 업로드
+                        <input type="file" id="customPlanInput" accept="image/*" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <!-- UWB 측위 제안 카드 -->
+            <div id="uwbSuggestionBox" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="space-y-0.5">
+                    <div class="font-bold text-indigo-900" id="uwbSuggestionTitle">UWB 최초 측위값</div>
+                    <div class="text-indigo-700" id="uwbSuggestionMeta">파란 점선 구역이 시스템 제안 위치입니다. 실제 위치와 다르면 평면도에서 직접 수정하세요.</div>
+                </div>
+                <button type="button" id="btnClearUwbSuggestion" class="px-2.5 py-1 rounded-lg bg-white text-indigo-700 border border-indigo-200 font-semibold hover:bg-indigo-100">제안 해제</button>
+            </div>
+
+            <!-- 층 & 선택 섹터 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="floorSelect" class="block text-xs font-semibold text-slate-600">① 층 선택</label>
+                        <span id="reportPlanStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">기본 도면</span>
+                    </div>
+                    <select id="floorSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"></select>
+                </div>
+                <div>
+                    <div class="block text-xs font-semibold text-slate-600 mb-1">② 최종 선택 구역</div>
+                    <div id="selectedSectorBadge" class="w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-500">아래 평면도에서 구역을 터치하세요</div>
+                </div>
+            </div>
+
+            <!-- 위치 수정 사유 -->
+            <div id="locationCorrectionBox" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-3.5 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-amber-900">위치 불확실성 검증 · 제안 위치와 다르게 선택됨</span>
+                    <span id="locationCorrectionDiff" class="text-[11px] font-bold text-amber-700"></span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <select id="correctionReasonSelect" class="rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-medium">
+                        <option value="벽체/철근 신호 반사 오차">벽체/철근 신호 반사 오차</option>
+                        <option value="인접 통로·구역 경계 혼동">인접 통로·구역 경계 혼동</option>
+                        <option value="실제 위험물은 건너편 구역에 위치">실제 위험물은 건너편 구역에 위치</option>
+                        <option value="UWB 신호 약함 / 수동 보정">UWB 신호 약함 / 수동 보정</option>
+                    </select>
+                    <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-900 cursor-pointer px-2">
+                        <input type="checkbox" id="chkLocationUncertain" checked class="rounded text-amber-600">
+                        '위치 불확실 신고'로 분리 표기
+                    </label>
+                </div>
+            </div>
+
+            <!-- 평면도 -->
+            <div class="floorplan-stage">
+                <div id="reportFloorplanBg" class="floorplan-bg"></div>
+                <div id="sectorFloorplanCells" class="floorplan-overlay"></div>
+            </div>
+
+            <!-- 위험 유형 & 우선순위 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label for="hazardSelect" class="block text-xs font-semibold text-slate-600 mb-1">③ 위험 유형</label>
+                    <select id="hazardSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"></select>
+                </div>
+                <div>
+                    <label for="prioritySelect" class="block text-xs font-semibold text-slate-600 mb-1">위험 우선순위 (심각도)</label>
+                    <select id="prioritySelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">
+                        <option value="높음">높음 — 즉각 통제·조치 필요</option>
+                        <option value="보통" selected>보통 — 당일 정리·개선 필요</option>
+                        <option value="낮음">낮음 — 상시 점검 항목</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label for="hazardDetail" class="block text-xs font-semibold text-slate-600 mb-1">상세 상황 설명</label>
+                <textarea id="hazardDetail" rows="2" placeholder="예: 철근 잔재물 방치로 통로 협소, 우천으로 바닥 미끄러움 등" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+            </div>
+
+            <!-- 사진 첨부 -->
+            <div>
+                <div class="text-xs font-semibold text-slate-600 mb-1.5">④ 조치 전 현장 사진 첨부</div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" id="btnAlbum" class="px-3 py-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold hover:bg-blue-100">앨범에서 선택</button>
+                    <button type="button" id="btnCamera" class="px-3 py-2 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold hover:bg-amber-100">카메라 촬영</button>
+                    <input type="file" id="fileInput" accept="image/*" multiple class="hidden">
+                </div>
+                <div id="selectedThumbs" class="flex gap-2 overflow-x-auto mt-2"></div>
+            </div>
+
+            <button type="button" id="btnRegister" disabled class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-sm hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed transition">위험 신고 등록하기</button>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         화면 3: 관리자 히트맵 · 위험유형 통계 · CSV 내보내기
+         ========================================================= -->
+    <section id="screen-heatmap" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-base font-bold text-slate-900">인터랙티브 위험 히트맵</h2>
+                        <span id="heatPlanStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">기본 도면</span>
+                    </div>
+                    <p class="text-xs text-slate-500">현장·층별로 업로드한 도면과 구역 배치에 맞춰 히트맵이 자동 반영됩니다.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="heatFloorSelect" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold"></select>
+                    <button type="button" id="btnOpenPlanMgrHeat" class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-300 text-xs font-bold hover:bg-amber-100">도면·구역 편집</button>
+                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">
+                        <input type="checkbox" id="toggleUnresolvedOnly" checked class="rounded text-blue-600">
+                        미조치만
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-50 text-xs font-semibold text-indigo-700 cursor-pointer border border-indigo-200">
+                        <input type="checkbox" id="toggleExcludeUncertain" class="rounded text-indigo-600">
+                        위치 불확실 제외
+                    </label>
+                </div>
+            </div>
+
+            <!-- 위험 유형 필터 칩 -->
+            <div id="heatmapHazardChips" class="flex flex-wrap gap-1.5"></div>
+
+            <!-- 평면도 히트맵 -->
+            <div class="floorplan-stage">
+                <div id="heatmapFloorplanBg" class="floorplan-bg"></div>
+                <div id="floorplanCells" class="floorplan-overlay"></div>
+            </div>
+
+            <!-- 범례 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-400/60"></span>0건</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-300/80"></span>1건 (주의)</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-orange-500/85"></span>2건 (반복 경고)</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-600/90"></span>3건+ (고위험)</span>
+                </div>
+                <span class="text-slate-400">※ 우상단 점(?) 표시 구역은 위치 불확실 신고 포함</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-900 mb-3">위험 유형별 분포 (현재 층)</h3>
+                <div id="hazardStatList" class="space-y-2.5"></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-900 mb-3">반복 위험 구역 TOP 5 (현재 현장 전체)</h3>
+                <div id="topSectorsList" class="space-y-2"></div>
+            </div>
+        </div>
+
+        <!-- CSV 내보내기 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+            <h3 class="text-sm font-bold text-slate-900">현장 안전 데이터 CSV 내보내기</h3>
+            <div class="flex flex-wrap items-end gap-2.5">
+                <div>
+                    <label for="startDate" class="block text-[11px] font-semibold text-slate-500 mb-1">시작일</label>
+                    <input type="date" id="startDate" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs">
+                </div>
+                <div>
+                    <label for="endDate" class="block text-[11px] font-semibold text-slate-500 mb-1">종료일</label>
+                    <input type="date" id="endDate" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs">
+                </div>
+                <button type="button" id="btnCSVExport" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">CSV 다운로드</button>
+            </div>
+            <p class="text-[11px] text-slate-400">기존 매크로 호환 컬럼 + 4단계 상태, 담당자, 우선순위, UWB 최초/최종 위치 및 수정 이유 포함</p>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         화면 4: 신고 조치관리 (Closed-Loop 4단계)
+         ========================================================= -->
+    <section id="screen-actions" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900"><span id="actionsScreenTitle">내 신고 현황 및 개선 확인</span> <span id="actionsCount" class="text-blue-600">(0건)</span></h2>
+                    <p id="actionsScreenDesc" class="text-xs text-slate-500">내가 접수한 위험 신고의 처리 상태를 확인하고, 조치 완료된 항목의 안전 여부를 최종 확인합니다.</p>
+                </div>
+                <div class="flex flex-wrap gap-1.5" id="actionStatusFilters">
+                    <button type="button" data-status="ALL" class="action-filter-btn px-2.5 py-1 rounded-full text-xs font-bold bg-slate-900 text-white">전체</button>
+                    <button type="button" data-status="접수" class="action-filter-btn px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">접수</button>
+                    <button type="button" data-status="확인" class="action-filter-btn px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">확인</button>
+                    <button type="button" data-status="조치중" class="action-filter-btn px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">조치중</button>
+                    <button type="button" data-status="완료" class="action-filter-btn px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">완료</button>
+                </div>
+            </div>
+            <div id="actionList" class="space-y-3"></div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         화면 5: UWB 위험 노출 분석 시뮬레이터 & QR 출입·식권
+         ========================================================= -->
+    <section id="screen-uwb" class="hidden space-y-4">
+        <div id="uwbLiveMonitorCard" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">UWB 실시간 전 인원 위치 상황판 · 위험 접근 경보</h2>
+                    <p class="text-xs text-slate-500">업로드한 층별 도면·구역을 기준으로 미조치 위험 노출 시간과 신호 끊김(미확인)을 분리 집계합니다.</p>
+                </div>
+                <select id="uwbFloorSelect" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold"></select>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 rounded-xl p-3 border border-slate-200">
+                <div>
+                    <div class="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1">
+                        <span>위험 노출 감지 반경</span>
+                        <span id="uwbRadiusLabel" class="text-blue-600 font-bold">5.0m</span>
+                    </div>
+                    <input type="range" id="uwbRadiusSlider" min="2" max="12" step="0.5" value="5" class="w-full accent-blue-600">
+                </div>
+                <div class="flex flex-col justify-center">
+                    <div class="text-[11px] text-slate-500">현재 UWB 추정 상태</div>
+                    <div class="text-sm font-bold text-slate-900 mt-0.5" id="uwbCurrentPosText">6층 · G-22 구역</div>
+                </div>
+                <div class="flex flex-wrap items-center justify-end gap-1.5">
+                    <button type="button" id="btnUwbAutoPatrol" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">자동 순찰</button>
+                    <button type="button" id="btnToggleSignalLost" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100">신호 끊김 테스트</button>
+                    <button type="button" id="btnUwbSoundToggle" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold">음향 ON</button>
+                </div>
+            </div>
+
+            <div id="uwbStage" class="floorplan-stage cursor-crosshair">
+                <div id="uwbFloorplanBg" class="floorplan-bg"></div>
+                <div id="uwbCellsOverlay" class="floorplan-overlay"></div>
+                <div id="uwbWorkerRing" class="uwb-worker-ring"></div>
+                <div id="uwbPeersLayer" class="floorplan-overlay" style="pointer-events:none;"></div>
+                <div id="uwbWorkerPin" class="uwb-worker-pin">나</div>
+            </div>
+
+            <!-- 실시간 전 인원 위치 상황판 + 위험 접근 경보 알람 로그 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-900">실시간 전 인원 UWB 위치 상황판</span>
+                        <span id="uwbOnlineCountBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">0명 추적 중</span>
+                    </div>
+                    <div id="uwbPersonnelBoard" class="space-y-1.5 max-h-52 overflow-y-auto pr-0.5"></div>
+                </div>
+
+                <div class="rounded-xl border border-rose-200 bg-rose-50/40 p-3.5 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-rose-800">위험 구역 접근 경보 알람</span>
+                        <button type="button" id="btnClearUwbAlarms" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600 underline">알람 비우기</button>
+                    </div>
+                    <div id="uwbAlarmFeed" class="space-y-1.5 max-h-52 overflow-y-auto pr-0.5"></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div id="uwbStatusCard" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 space-y-2">
+                    <div class="text-xs font-bold text-emerald-700" id="uwbStatusBadge">안전 반경 내 이동 중</div>
+                    <div class="text-xs text-slate-600" id="uwbStatusDetail">설정 반경 내 미조치 위험 구역이 없습니다.</div>
+                    <button type="button" id="btnReportFromUwb" class="px-3 py-1.5 rounded-lg bg-amber-500 text-white text-xs font-bold hover:bg-amber-600">현재 UWB 위치로 바로 신고</button>
+                </div>
+
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-800">작업자 위험 노출 누적 분석 (세션 기준)</span>
+                        <button type="button" id="btnResetExposure" class="text-[11px] text-slate-500 hover:text-rose-600 underline">누적 초기화</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="bg-white rounded-lg p-2 border border-rose-200">
+                            <div class="text-[10px] text-rose-600 font-semibold">위험 노출</div>
+                            <div class="text-sm font-extrabold text-rose-600" id="expDangerSec">0초</div>
+                        </div>
+                        <div class="bg-white rounded-lg p-2 border border-slate-300">
+                            <div class="text-[10px] text-slate-600 font-semibold">측위 끊김(미확인)</div>
+                            <div class="text-sm font-extrabold text-slate-700" id="expLostSec">0초</div>
+                        </div>
+                        <div class="bg-white rounded-lg p-2 border border-emerald-200">
+                            <div class="text-[10px] text-emerald-600 font-semibold">안전 체류</div>
+                            <div class="text-sm font-extrabold text-emerald-600" id="expSafeSec">0초</div>
+                        </div>
+                    </div>
+                    <div id="expZoneLog" class="text-[11px] text-slate-500">아직 위험 구역 노출 기록이 없습니다.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- QR 출입·식권 연동 모듈 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">QR 출입 인원 관리 · 모바일 식권 (중복 방지)</h3>
+                    <p class="text-xs text-slate-500">현재 선택된 프로필(<span id="qrCurrentWorkerName" class="font-bold text-slate-800"></span>) 기준으로 테스트합니다.</p>
+                </div>
+                <span id="qrActiveCountBadge" class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">0명 체류 중</span>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+                <button type="button" id="btnMockEntryIn" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">입장 스캔</button>
+                <button type="button" id="btnMockEntryOut" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">퇴장 스캔</button>
+                <button type="button" id="btnMealQR" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">오늘 식권 발급 (1일 1회)</button>
+                <button type="button" id="btnUseMealQR" class="px-3 py-1.5 rounded-lg bg-amber-500 text-white text-xs font-semibold hover:bg-amber-600">식권 사용 처리</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start pt-1">
+                <div class="flex flex-col items-center p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                    <div id="mealQrBox" class="p-1.5 bg-white rounded-lg min-w-[112px] min-h-[112px] flex items-center justify-center text-[11px] text-slate-400">식권 QR 대기</div>
+                    <div id="mealStatus" class="text-[11px] text-slate-600 mt-1.5 text-center">오늘 식권 미발급</div>
+                </div>
+                <div class="sm:col-span-2 space-y-2">
+                    <div id="activeWorkersSection" class="space-y-1.5">
+                        <div class="text-xs font-semibold text-slate-700">현재 현장 잔류 인원 (관리자 전용)</div>
+                        <div id="activeWorkersBadges" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                    <div id="recentQrLogsTitle" class="text-xs font-semibold text-slate-700 pt-1">내 출입·식권 이력</div>
+                    <div id="recentQrLogs" class="space-y-1 text-xs text-slate-600"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- =========================================================
+     모달: 현장별·층별 도면 업로드 & 구역(섹터) 레이아웃 편집기
+     ========================================================= -->
+<div id="planManagerModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+            <div>
+                <h3 class="text-base font-bold text-slate-900">현장별·층별 도면 및 구역(섹터) 설정</h3>
+                <p id="planMgrTargetLabel" class="text-xs text-blue-700 font-semibold">대상: 안전관리 실습 현장 · 6층</p>
+            </div>
+            <button type="button" id="btnClosePlanMgr" class="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm">✕</button>
+        </div>
+
+        <div class="p-4 overflow-y-auto space-y-4 flex-1">
+            <!-- 1단계: 도면 이미지 업로드 & 적용 범위 -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-800">① 이 층의 평면도 이미지 변경</span>
+                    <div class="flex flex-wrap gap-1.5">
+                        <label class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 cursor-pointer">
+                            도면 이미지 업로드
+                            <input type="file" id="planMgrFileInput" accept="image/*" class="hidden">
+                        </label>
+                        <button type="button" id="btnCopyPlanToAllFloors" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold hover:bg-indigo-100">이 현장 모든 층에 복사</button>
+                        <button type="button" id="btnRestoreDefaultPlan" class="px-3 py-1.5 rounded-lg bg-white text-slate-600 border border-slate-300 text-xs font-semibold hover:bg-slate-100">기본 도면 복원</button>
+                    </div>
+                </div>
+                <p class="text-[11px] text-slate-500">업로드한 도면은 현재 선택된 <strong>현장 + 층</strong>에만 독립 저장됩니다. 기준층이 같다면 '이 현장 모든 층에 복사'를 누르세요.</p>
+            </div>
+
+            <!-- 2단계: 구역(섹터) 배치 방식 선택 -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-800">② 새 도면에 맞춰 구역(섹터) 배치하기</span>
+                    <span id="planMgrSectorCount" class="text-xs font-bold text-blue-700">현재 34개 구역</span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btnPresetDefault34" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold hover:bg-slate-100">기존 34섹터 복원</button>
+                    <div class="inline-flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-2 py-1">
+                        <span class="text-[11px] font-semibold text-slate-600">격자:</span>
+                        <select id="gridColsSelect" class="text-xs font-bold bg-transparent">
+                            <option value="3">3열</option>
+                            <option value="4" selected>4열</option>
+                            <option value="5">5열</option>
+                            <option value="6">6열</option>
+                        </select>
+                        <span class="text-[11px] text-slate-400">×</span>
+                        <select id="gridRowsSelect" class="text-xs font-bold bg-transparent">
+                            <option value="2">2행</option>
+                            <option value="3" selected>3행</option>
+                            <option value="4">4행</option>
+                            <option value="5">5행</option>
+                        </select>
+                        <button type="button" id="btnApplyGridPreset" class="ml-1 px-2 py-0.5 rounded bg-slate-900 text-white text-[11px] font-bold hover:bg-slate-700">격자 자동생성</button>
+                    </div>
+                    <button type="button" id="btnToggleDrawMode" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">직접 구역 그리기: OFF</button>
+                    <button type="button" id="btnClearAllSectors" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold hover:bg-rose-100">구역 비우기</button>
+                </div>
+
+                <p id="drawModeHint" class="text-[11px] text-slate-500">격자 자동생성을 쓰거나, <strong>직접 구역 그리기</strong>를 켠 뒤 아래 도면 위를 드래그해 원하는 구역 박스를 추가하세요. (기존 구역 클릭 시 삭제)</p>
+
+                <!-- 실시간 도면 편집 스테이지 -->
+                <div id="planEditorStage" class="floorplan-stage">
+                    <div id="planEditorBg" class="floorplan-bg"></div>
+                    <div id="planEditorCells" class="floorplan-overlay"></div>
+                    <div id="drawPreviewBox" class="draw-preview-box hidden"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+            <span class="text-[11px] text-slate-500">저장하면 신고·히트맵·UWB 화면에 즉시 적용됩니다.</span>
+            <div class="flex gap-2">
+                <button type="button" id="btnCancelPlanMgr" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">취소</button>
+                <button type="button" id="btnSavePlanMgr" class="px-5 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700">도면·구역 저장 및 적용</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 모달: 새 현장 추가 -->
+<div id="addSiteModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">새 현장 추가</h3>
+            <button type="button" id="btnCloseAddSite" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-bold">✕</button>
+        </div>
+        <div class="p-4 space-y-3">
+            <div>
+                <label for="newSiteNameInput" class="block text-xs font-semibold text-slate-600 mb-1">현장명</label>
+                <input type="text" id="newSiteNameInput" placeholder="예: 영종 물류센터 신축공사" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <p class="text-[11px] text-slate-500">현장을 추가한 뒤 상단 '도면·구역 설정'에서 해당 건물 전용 평면도를 업로드할 수 있습니다.</p>
+        </div>
+        <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+            <button type="button" id="btnCancelAddSite" class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">취소</button>
+            <button type="button" id="btnConfirmAddSite" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700">현장 생성</button>
+        </div>
+    </div>
+</div>
+
+<!-- 모달: 작업자·관리자 인원 등록 및 관리 -->
+<div id="userManagerModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl max-h-[88vh] flex flex-col overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+            <div>
+                <h3 class="text-base font-bold text-slate-900">작업자 · 관리자 인원 등록 및 관리</h3>
+                <p class="text-xs text-slate-500">이름, 역할(작업자/관리자), 소속 팀을 선택해 인원을 추가하면 신고·담당자 배정에 바로 반영됩니다.</p>
+            </div>
+            <button type="button" id="btnCloseUserMgr" class="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm">✕</button>
+        </div>
+
+        <div class="p-4 overflow-y-auto space-y-4 flex-1">
+            <!-- 신규 인원 등록 폼 -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-3">
+                <div class="text-xs font-bold text-slate-800">신규 인원 등록</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="newUserNameInput" class="block text-[11px] font-semibold text-slate-600 mb-1">이름</label>
+                        <input type="text" id="newUserNameInput" placeholder="예: 정현우" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium">
+                    </div>
+                    <div>
+                        <label for="newUserRoleSelect" class="block text-[11px] font-semibold text-slate-600 mb-1">역할 구분</label>
+                        <select id="newUserRoleSelect" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold">
+                            <option value="worker">작업자 (신고 · 내 신고 확인 · UWB)</option>
+                            <option value="admin">관리자 (대시보드 · 히트맵 · 조치 · 도면)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="newUserTeamSelect" class="block text-[11px] font-semibold text-slate-600 mb-1">소속 팀</label>
+                        <select id="newUserTeamSelect" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium">
+                            <option value="철근팀">철근팀</option>
+                            <option value="형틀팀">형틀팀</option>
+                            <option value="설비팀">설비팀</option>
+                            <option value="전기팀">전기팀</option>
+                            <option value="가설팀">가설팀</option>
+                            <option value="안전관리팀">안전관리팀</option>
+                            <option value="현장공무팀">현장공무팀</option>
+                            <option value="품질관리팀">품질관리팀</option>
+                            <option value="__CUSTOM__">직접 입력...</option>
+                        </select>
+                    </div>
+                    <div id="customTeamWrap" class="hidden">
+                        <label for="newUserCustomTeamInput" class="block text-[11px] font-semibold text-slate-600 mb-1">소속 팀 직접 입력</label>
+                        <input type="text" id="newUserCustomTeamInput" placeholder="예: 도장팀, 토목팀" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                    </div>
+                </div>
+                <button type="button" id="btnConfirmAddUser" class="w-full py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">인원 등록하기</button>
+            </div>
+
+            <!-- 등록된 인원 목록 -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-800">등록된 인원 목록</span>
+                    <span id="userMgrCountBadge" class="text-[11px] font-semibold text-slate-500">총 0명</span>
+                </div>
+                <div id="userMgrList" class="space-y-1.5"></div>
+            </div>
+        </div>
+
+        <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+            <button type="button" id="btnCloseUserMgrBottom" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-300">닫기</button>
+        </div>
+    </div>
+</div>
+
+<!-- 구역 상세 모달 -->
+<div id="sectorModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[85vh] flex flex-col overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+            <div>
+                <h3 id="sectorModalTitle" class="text-base font-bold text-slate-900">6층 G-2 구역</h3>
+                <p id="sectorModalSub" class="text-xs text-slate-500">구역 신고 및 조치 현황</p>
+            </div>
+            <button type="button" id="btnCloseSectorModal" class="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm">✕</button>
+        </div>
+        <div id="sectorModalBody" class="p-4 overflow-y-auto space-y-2.5 flex-1"></div>
+        <div class="p-3 border-t border-slate-200 bg-slate-50 flex justify-between gap-2">
+            <button type="button" id="btnQuickReportSector" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700">이 구역에 새 신고 등록</button>
+            <button type="button" id="btnCloseSectorModalBottom" class="px-4 py-2.5 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-300">닫기</button>
+        </div>
+    </div>
+</div>
+
+<!-- 조치 완료 처리 모달 -->
+<div id="resolveModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">조치 완료 처리 (조치 후 증빙)</h3>
+            <button type="button" id="btnCloseResolveModal" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">✕</button>
+        </div>
+        <div class="p-4 space-y-3">
+            <div id="resolveTargetInfo" class="text-xs font-semibold text-blue-700 bg-blue-50 rounded-lg p-2.5"></div>
+            <div>
+                <label for="resolveMemoInput" class="block text-xs font-semibold text-slate-600 mb-1">조치 완료 내용</label>
+                <textarea id="resolveMemoInput" rows="2" placeholder="예: 통로 적치 자재 이동 및 미끄럼 방지 매트 설치 완료" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"></textarea>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">조치 후 사진 첨부 (선택)</label>
+                <input type="file" id="resolvePhotoInput" accept="image/*" class="text-xs w-full">
+                <div id="resolvePhotoPreview" class="mt-2"></div>
+            </div>
+        </div>
+        <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+            <button type="button" id="btnCancelResolve" class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">취소</button>
+            <button type="button" id="btnConfirmResolve" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">완료 저장</button>
+        </div>
+    </div>
+</div>
+
+<!-- 이미지 확대 모달 -->
+<div id="imageModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="relative max-w-3xl max-h-[90vh]">
+        <button type="button" id="imageModalClose" class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-white text-slate-900 font-bold shadow-lg">✕</button>
+        <img id="imageModalImg" src="" alt="확대 사진" class="max-w-full max-h-[85vh] rounded-xl object-contain">
+    </div>
+</div>
+
+<!-- 모달: 관리자 모드 4자리 PIN 잠금 해제 -->
+<div id="adminPinModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-2xl shadow-2xl overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+            <h3 class="text-sm font-bold text-slate-900">관리자 모드 잠금 해제</h3>
+            <button type="button" id="btnCloseAdminPin" class="w-7 h-7 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold">✕</button>
+        </div>
+        <div class="p-4 space-y-3">
+            <p class="text-xs text-slate-600">관리자 기능(히트맵·도면 편집·조치관리·인원 관리)에 접근하려면 4자리 비밀번호를 입력하세요.</p>
+            <div>
+                <label for="adminPinInput" class="block text-[11px] font-semibold text-slate-500 mb-1">관리자 비밀번호 (4자리)</label>
+                <input type="password" id="adminPinInput" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="••••" class="w-full text-center tracking-[0.5em] text-lg font-extrabold rounded-xl border border-slate-300 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-slate-900">
+                <div id="adminPinError" class="hidden text-[11px] font-semibold text-rose-600 mt-1.5">비밀번호가 올바르지 않습니다. 다시 입력하세요.</div>
+            </div>
+        </div>
+        <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+            <button type="button" id="btnCancelAdminPin" class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">취소</button>
+            <button type="button" id="btnConfirmAdminPin" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">잠금 해제</button>
+        </div>
+    </div>
+</div>
+
+<div id="toastContainer"></div>
+
+<script>
+    /* ============================================================
+       1. 기본 상수 및 기본 34섹터 좌표
+       ============================================================ */
+    const STORAGE_KEY = "field_safety_hub_v3_multiplan_state";
+    const ADMIN_PIN_ENABLED = true; // 추후 잠금 해제 시 false로 변경
+    const ADMIN_PIN = "0000";
+
+    const DEFAULT_SITES = [
+        { id: "SITE-PRACTICE", name: "안전관리 실습 현장" },
+        { id: "SITE-SONGDO",   name: "송도 A블록 신축현장" },
+        { id: "SITE-CHEONGNA", name: "청라 지식산업센터 현장" }
+    ];
+
+    const DEFAULT_USERS = [
+        { id: "W-101", name: "홍길동", team: "철근팀", role: "worker" },
+        { id: "W-102", name: "김철수", team: "형틀팀", role: "worker" },
+        { id: "W-103", name: "최도윤", team: "설비팀", role: "worker" },
+        { id: "M-201", name: "이영희", team: "안전관리팀", role: "admin" },
+        { id: "M-202", name: "박지훈", team: "현장공무팀", role: "admin" }
+    ];
+
+    const FLOORS = [
+        { id: "1F", name: "1층", prefix: "A" },
+        { id: "2F", name: "2층", prefix: "B" },
+        { id: "3F", name: "3층", prefix: "C" },
+        { id: "4F", name: "4층", prefix: "D" },
+        { id: "5F", name: "5층", prefix: "E" },
+        { id: "6F", name: "6층", prefix: "G" }
+    ];
+
+    const HAZARD_TYPES = [
+        { id: "단차",       label: "단차" },
+        { id: "미끄러짐",   label: "미끄러짐(물·기름·먼지)" },
+        { id: "정리불량",   label: "정리 불량(자재·폐기물)" },
+        { id: "통로막힘",   label: "통로 막힘(적치·장비)" },
+        { id: "추락낙하",   label: "추락·낙하 위험(개구부·난간)" },
+        { id: "조도불량",   label: "조도 부족/시야 불량" },
+        { id: "전도넘어짐", label: "전도·넘어짐(케이블·호스)" },
+        { id: "기타",       label: "기타" }
+    ];
+
+    const DEFAULT_34_COORDS = {
+        1:  { x: 0.019,  y: 0.383, w: 0.050,  h: 0.243 },
+        2:  { x: 0.072,  y: 0.383, w: 0.087,  h: 0.243 },
+        3:  { x: 0.1639, y: 0.383, w: 0.103,  h: 0.243 },
+        4:  { x: 0.270,  y: 0.383, w: 0.072,  h: 0.243 },
+        5:  { x: 0.346,  y: 0.383, w: 0.045,  h: 0.243 },
+        6:  { x: 0.019,  y: 0.633, w: 0.151,  h: 0.0755 },
+        7:  { x: 0.170,  y: 0.633, w: 0.113,  h: 0.0755 },
+        8:  { x: 0.283,  y: 0.633, w: 0.113,  h: 0.0755 },
+        9:  { x: 0.019,  y: 0.715, w: 0.050,  h: 0.243 },
+        10: { x: 0.072,  y: 0.715, w: 0.046,  h: 0.243 },
+        11: { x: 0.123,  y: 0.715, w: 0.046,  h: 0.243 },
+        12: { x: 0.173,  y: 0.715, w: 0.052,  h: 0.243 },
+        13: { x: 0.2275, y: 0.715, w: 0.0525, h: 0.243 },
+        14: { x: 0.284,  y: 0.715, w: 0.052,  h: 0.243 },
+        15: { x: 0.3403, y: 0.715, w: 0.055,  h: 0.243 },
+        16: { x: 0.397,  y: 0.383, w: 0.105,  h: 0.400 },
+        17: { x: 0.505,  y: 0.383, w: 0.047,  h: 0.243 },
+        18: { x: 0.554,  y: 0.383, w: 0.065,  h: 0.243 },
+        19: { x: 0.622,  y: 0.383, w: 0.101,  h: 0.243 },
+        20: { x: 0.728,  y: 0.383, w: 0.066,  h: 0.243 },
+        21: { x: 0.795,  y: 0.383, w: 0.045,  h: 0.243 },
+        22: { x: 0.503,  y: 0.633, w: 0.155,  h: 0.0755 },
+        23: { x: 0.659,  y: 0.633, w: 0.185,  h: 0.0755 },
+        24: { x: 0.505,  y: 0.715, w: 0.068,  h: 0.243 },
+        25: { x: 0.577,  y: 0.715, w: 0.080,  h: 0.243 },
+        26: { x: 0.661,  y: 0.715, w: 0.065,  h: 0.243 },
+        27: { x: 0.730,  y: 0.715, w: 0.108,  h: 0.243 },
+        28: { x: 0.842,  y: 0.715, w: 0.150,  h: 0.243 },
+        29: { x: 0.845,  y: 0.383, w: 0.036,  h: 0.330 },
+        30: { x: 0.885,  y: 0.485, w: 0.107,  h: 0.226 },
+        31: { x: 0.885,  y: 0.254, w: 0.107,  h: 0.226 },
+        32: { x: 0.885,  y: 0.020, w: 0.107,  h: 0.2275 },
+        33: { x: 0.845,  y: 0.020, w: 0.036,  h: 0.363 },
+        34: { x: 0.727,  y: 0.020, w: 0.115,  h: 0.357 }
+    };
+
+    function buildDefaultLayoutForFloor(floor) {
+        const list = [];
+        for (let i = 1; i <= 34; i++) {
+            const c = DEFAULT_34_COORDS[i];
+            list.push({ id: `${floor.prefix}-${i}`, x: c.x, y: c.y, w: c.w, h: c.h });
+        }
+        return list;
+    }
+
+    function buildGridLayoutForFloor(floor, cols, rows) {
+        const list = [];
+        const padX = 0.03, padY = 0.04, gap = 0.012;
+        const cellW = (1 - padX * 2 - gap * (cols - 1)) / cols;
+        const cellH = (1 - padY * 2 - gap * (rows - 1)) / rows;
+        let idx = 1;
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                list.push({
+                    id: `${floor.prefix}-${idx++}`,
+                    x: Number((padX + c * (cellW + gap)).toFixed(4)),
+                    y: Number((padY + r * (cellH + gap)).toFixed(4)),
+                    w: Number(cellW.toFixed(4)),
+                    h: Number(cellH.toFixed(4))
+                });
+            }
+        }
+        return list;
+    }
+
+    /* ============================================================
+       2. 상태 변수 (현장별·층별 도면 및 구역 레이아웃 구조화)
+       ============================================================ */
+    let appState = {
+        sites: [],
+        users: [],
+        siteId: "SITE-PRACTICE",
+        userId: "W-101",
+        role: "worker",
+        reports: [],
+        entryLogs: [],
+        mealLogs: [],
+        // key: `${siteId}__${floorId}` -> { imageDataUrl: string|null, sectors: [{id,x,y,w,h}] }
+        floorConfigs: {}
+    };
+
+    let currentTab = "report";
+    let adminUnlocked = false;
+    let pendingAdminCallback = null;
+    let pendingAdminCancel = null;
+    let selectedFloorIndex = 5;
+    let selectedSectorId = null;
+    let selectedImages = [];
+    let uwbSuggested = null;
+
+    let heatmapHazardFilter = "ALL";
+    let unresolvedOnly = true;
+    let excludeUncertain = false;
+    let actionStatusFilter = "ALL";
+
+    let activeSectorModal = null;
+    let resolvingReportId = null;
+    let resolveTempPhoto = null;
+
+    // 도면·구역 편집 모달 임시 상태
+    let planDraft = { imageDataUrl: null, sectors: [] };
+    let isDrawMode = false;
+    let drawStart = null;
+
+    // UWB 노출 분석 상태
+    const BUILDING_W = 40;
+    const BUILDING_H = 25;
+    let uwbPos = { x: 0.58, y: 0.67 };
+    let uwbRadiusM = 5.0;
+    let uwbSignalLost = false;
+    let uwbSoundEnabled = true;
+    let hasUserInteracted = false;
+    let uwbPatrolTimer = null;
+    let uwbExposureTimer = null;
+    let uwbLastAlertKey = "";
+    let uwbPatrolIdx = 0;
+    const uwbPatrolPath = [
+        { x: 0.58, y: 0.67 }, { x: 0.42, y: 0.67 }, { x: 0.28, y: 0.67 },
+        { x: 0.20, y: 0.55 }, { x: 0.12, y: 0.52 }, { x: 0.22, y: 0.67 },
+        { x: 0.74, y: 0.67 }, { x: 0.86, y: 0.52 }, { x: 0.78, y: 0.20 }
+    ];
+    let exposureStats = { dangerSec: 0, lostSec: 0, safeSec: 0, zoneSeconds: {} };
+    let uwbPersonnelPositions = {}; // { userId: { x, y, vx, vy, dangerSec, lastAlertKey } }
+    let uwbAlarmLog = [];
+
+    /* ============================================================
+       3. 현장·층별 도면 및 구역 접근 헬퍼
+       ============================================================ */
+    function floorKey(siteId, floorId) {
+        return `${siteId}__${floorId}`;
+    }
+
+    function getFloorConfig(siteId, floorId) {
+        const floor = FLOORS.find((f) => f.id === floorId) || FLOORS[0];
+        const cfg = appState.floorConfigs && appState.floorConfigs[floorKey(siteId, floorId)];
+        if (cfg) {
+            return {
+                imageDataUrl: cfg.imageDataUrl || null,
+                sectors: Array.isArray(cfg.sectors) ? cfg.sectors : buildDefaultLayoutForFloor(floor),
+                isCustomImage: Boolean(cfg.imageDataUrl),
+                isCustomLayout: Boolean(cfg.isCustomLayout)
+            };
+        }
+        return {
+            imageDataUrl: null,
+            sectors: buildDefaultLayoutForFloor(floor),
+            isCustomImage: false,
+            isCustomLayout: false
+        };
+    }
+
+    function setFloorConfig(siteId, floorId, imageDataUrl, sectors, isCustomLayout) {
+        if (!appState.floorConfigs) appState.floorConfigs = {};
+        appState.floorConfigs[floorKey(siteId, floorId)] = {
+            imageDataUrl: imageDataUrl || null,
+            sectors: sectors,
+            isCustomLayout: Boolean(isCustomLayout)
+        };
+    }
+
+    /* ============================================================
+       4. 유틸리티 & 영구 저장
+       ============================================================ */
+    function genId() {
+        return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "id-" + Date.now() + "-" + Math.floor(Math.random() * 99999);
+    }
+
+    function getUsers() {
+        return (Array.isArray(appState.users) && appState.users.length > 0) ? appState.users : DEFAULT_USERS;
+    }
+
+    function getCurrentUser() {
+        const list = getUsers();
+        return list.find((u) => u.id === appState.userId) || list[0];
+    }
+
+    function getAssigneeOptions() {
+        const list = getUsers();
+        const admins = list.filter((u) => u.role === "admin").map((u) => `${u.name} (${u.team})`);
+        const workers = list.filter((u) => u.role !== "admin").map((u) => `${u.name} (${u.team})`);
+        return ["미지정", ...admins, ...workers];
+    }
+
+    function getCurrentSite() {
+        return appState.sites.find((s) => s.id === appState.siteId) || appState.sites[0];
+    }
+
+    function getSiteReports() {
+        return appState.reports.filter((r) => r.siteId === appState.siteId);
+    }
+
+    function getSiteEntries() {
+        return appState.entryLogs.filter((e) => e.siteId === appState.siteId);
+    }
+
+    function getSiteMeals() {
+        return appState.mealLogs.filter((m) => m.siteId === appState.siteId);
+    }
+
+    function saveState() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (e) {
+            showToast("저장 공간이 부족합니다. 도면 용량을 줄이거나 오래된 항목을 정리해 주세요.", "amber");
+        }
+    }
+
+    function showToast(msg, tone = "slate") {
+        const box = document.getElementById("toastContainer");
+        const el = document.createElement("div");
+        const colors = { slate: "bg-slate-900", blue: "bg-blue-600", emerald: "bg-emerald-600", amber: "bg-amber-600", rose: "bg-rose-600" };
+        el.className = `toast-item ${colors[tone] || colors.slate}`;
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => {
+            el.style.opacity = "0";
+            el.style.transition = "opacity 0.25s ease";
+            setTimeout(() => el.remove(), 260);
+        }, 2600);
+    }
+
+    function fmtDate(iso) {
+        if (!iso) return "-";
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return "-";
+        return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function todayKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function compressImage(file, maxDim = 960, quality = 0.72) {
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    let w = img.width, h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                    }
+                    const c = document.createElement("canvas");
+                    c.width = w; c.height = h;
+                    c.getContext("2d").drawImage(img, 0, 0, w, h);
+                    resolve(c.toDataURL("image/jpeg", quality));
+                };
+                img.onerror = () => resolve(ev.target.result);
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    /* ============================================================
+       5. 초기 샘플 데이터 (가명만 사용)
+       ============================================================ */
+    function buildSeedState() {
+        const now = Date.now();
+        const ago = (m) => new Date(now - m * 60000).toISOString();
+        return {
+            sites: DEFAULT_SITES.map((s) => ({ ...s })),
+            users: DEFAULT_USERS.map((u) => ({ ...u })),
+            siteId: "SITE-PRACTICE",
+            userId: "W-101",
+            role: "worker",
+            floorConfigs: {},
+            reports: [
+                {
+                    id: genId(), siteId: "SITE-PRACTICE", floorId: "6F", floorName: "6층", sectorId: "G-3", sectorName: "G-3 구역",
+                    locationCode: "6F-G-3", hazardType: "단차", priority: "높음",
+                    hazardDetail: "가설 발판 연결부 5cm 단차 발생, 이동 시 발 걸림 위험 높음",
+                    reporter: "홍길동 (철근팀)", assignee: "이영희 (안전팀)", status: "확인",
+                    date: ago(55), resolvedAt: null, resolveMemo: "", resolvePhoto: null, workerVerified: false, images: [],
+                    locationMeta: { rawSector: "G-3", confidence: 92, corrected: false, reason: "", uncertain: false },
+                    history: [
+                        { status: "접수", at: ago(55), by: "홍길동 (철근팀)" },
+                        { status: "확인", at: ago(38), by: "이영희 (안전팀)" }
+                    ]
+                },
+                {
+                    id: genId(), siteId: "SITE-PRACTICE", floorId: "6F", floorName: "6층", sectorId: "G-3", sectorName: "G-3 구역",
+                    locationCode: "6F-G-3", hazardType: "정리불량", priority: "높음",
+                    hazardDetail: "거푸집 해체 목재 및 철근 잔재물 통로 방치",
+                    reporter: "김철수 (형틀팀)", assignee: "박지훈 (공무팀)", status: "조치중",
+                    date: ago(95), resolvedAt: null, resolveMemo: "", resolvePhoto: null, workerVerified: false, images: [],
+                    locationMeta: { rawSector: "G-2", confidence: 68, corrected: true, reason: "벽체/철근 신호 반사 오차", uncertain: true },
+                    history: [
+                        { status: "접수", at: ago(95), by: "김철수 (형틀팀)" },
+                        { status: "확인", at: ago(80), by: "이영희 (안전팀)" },
+                        { status: "조치중", at: ago(40), by: "박지훈 (공무팀)" }
+                    ]
+                },
+                {
+                    id: genId(), siteId: "SITE-PRACTICE", floorId: "6F", floorName: "6층", sectorId: "G-2", sectorName: "G-2 구역",
+                    locationCode: "6F-G-2", hazardType: "미끄러짐", priority: "보통",
+                    hazardDetail: "양생수 고임으로 바닥면 매우 미끄러움",
+                    reporter: "최도윤 (설비팀)", assignee: "미지정", status: "접수",
+                    date: ago(25), resolvedAt: null, resolveMemo: "", resolvePhoto: null, workerVerified: false, images: [],
+                    locationMeta: { rawSector: "G-2", confidence: 88, corrected: false, reason: "", uncertain: false },
+                    history: [{ status: "접수", at: ago(25), by: "최도윤 (설비팀)" }]
+                },
+                {
+                    id: genId(), siteId: "SITE-PRACTICE", floorId: "6F", floorName: "6층", sectorId: "G-4", sectorName: "G-4 구역",
+                    locationCode: "6F-G-4", hazardType: "조도불량", priority: "보통",
+                    hazardDetail: "임시 투광등 점멸로 야간 시야 확보 어려움",
+                    reporter: "홍길동 (철근팀)", assignee: "최도윤 (설비팀)", status: "완료",
+                    date: ago(210), resolvedAt: ago(70), resolveMemo: "LED 작업등 2대 교체 및 배선 정리 완료", resolvePhoto: null, workerVerified: true, images: [],
+                    locationMeta: { rawSector: "G-4", confidence: 95, corrected: false, reason: "", uncertain: false },
+                    history: [
+                        { status: "접수", at: ago(210), by: "홍길동 (철근팀)" },
+                        { status: "확인", at: ago(180), by: "이영희 (안전팀)" },
+                        { status: "조치중", at: ago(120), by: "최도윤 (설비팀)" },
+                        { status: "완료", at: ago(70), by: "최도윤 (설비팀)" }
+                    ]
+                },
+                {
+                    id: genId(), siteId: "SITE-PRACTICE", floorId: "6F", floorName: "6층", sectorId: "G-12", sectorName: "G-12 구역",
+                    locationCode: "6F-G-12", hazardType: "전도넘어짐", priority: "높음",
+                    hazardDetail: "전동공구 연장 케이블이 주 이동 통로를 가로지름",
+                    reporter: "김철수 (형틀팀)", assignee: "이영희 (안전팀)", status: "접수",
+                    date: ago(15), resolvedAt: null, resolveMemo: "", resolvePhoto: null, workerVerified: false, images: [],
+                    locationMeta: { rawSector: "G-12", confidence: 90, corrected: false, reason: "", uncertain: false },
+                    history: [{ status: "접수", at: ago(15), by: "김철수 (형틀팀)" }]
+                },
+                {
+                    id: genId(), siteId: "SITE-SONGDO", floorId: "5F", floorName: "5층", sectorId: "E-3", sectorName: "E-3 구역",
+                    locationCode: "5F-E-3", hazardType: "통로막힘", priority: "보통",
+                    hazardDetail: "자재 팔레트 임시 적치로 이동 동선 혼잡",
+                    reporter: "홍길동 (철근팀)", assignee: "박지훈 (공무팀)", status: "확인",
+                    date: ago(130), resolvedAt: null, resolveMemo: "", resolvePhoto: null, workerVerified: false, images: [],
+                    locationMeta: { rawSector: "E-3", confidence: 89, corrected: false, reason: "", uncertain: false },
+                    history: [
+                        { status: "접수", at: ago(130), by: "홍길동 (철근팀)" },
+                        { status: "확인", at: ago(100), by: "박지훈 (공무팀)" }
+                    ]
+                }
+            ],
+            entryLogs: [
+                { id: genId(), siteId: "SITE-PRACTICE", worker: "홍길동 (철근팀)", time: ago(190), type: "입장" },
+                { id: genId(), siteId: "SITE-PRACTICE", worker: "김철수 (형틀팀)", time: ago(170), type: "입장" },
+                { id: genId(), siteId: "SITE-PRACTICE", worker: "이영희 (안전관리팀)", time: ago(160), type: "입장" }
+            ],
+            mealLogs: []
+        };
+    }
+
+    function loadState() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && Array.isArray(parsed.reports) && Array.isArray(parsed.sites)) {
+                    appState = parsed;
+                    if (!appState.floorConfigs) appState.floorConfigs = {};
+                    if (!Array.isArray(appState.users) || appState.users.length === 0) {
+                        appState.users = DEFAULT_USERS.map((u) => ({ ...u }));
+                    }
+                    return;
+                }
+            }
+        } catch (e) {}
+        appState = buildSeedState();
+        saveState();
+    }
+
+    /* ============================================================
+       6. 건축 평면도 SVG / 업로드 이미지 배경 렌더링
+       ============================================================ */
+    function buildBlueprintSVG(siteName, floorName, sectorCount) {
+        let rects = "";
+        Object.entries(DEFAULT_34_COORDS).forEach(([idx, r]) => {
+            const x = (r.x * 1000).toFixed(1);
+            const y = (r.y * 625).toFixed(1);
+            const w = (r.w * 1000).toFixed(1);
+            const h = (r.h * 625).toFixed(1);
+            const isCorridor = [6, 7, 8, 22, 23, 29, 33].includes(Number(idx));
+            const isCore = Number(idx) === 16;
+            const fill = isCore ? "#e2e8f0" : (isCorridor ? "#f1f5f9" : "#ffffff");
+            rects += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="#94a3b8" stroke-width="1.5" rx="3"/>`;
+        });
+        return `
+            <svg viewBox="0 0 1000 625" preserveAspectRatio="none" class="w-full h-full">
+                <defs>
+                    <pattern id="bpGridMulti" width="25" height="25" patternUnits="userSpaceOnUse">
+                        <path d="M 25 0 L 0 0 0 25" fill="none" stroke="#e2e8f0" stroke-width="0.8"/>
+                    </pattern>
+                </defs>
+                <rect width="1000" height="625" fill="#f8fafc"/>
+                <rect width="1000" height="625" fill="url(#bpGridMulti)"/>
+                <path d="M 14 234 L 722 234 L 722 8 L 995 8 L 995 604 L 14 604 Z" fill="#eef2f6" stroke="#475569" stroke-width="3"/>
+                ${rects}
+                <text x="450" y="262" text-anchor="middle" font-size="11" fill="#64748b" font-weight="700">CORE · 계단실</text>
+                <text x="32" y="38" font-size="16" fill="#334155" font-weight="700">${siteName} · ${floorName} 기본 도면 (${sectorCount}개 구역)</text>
+                <text x="32" y="60" font-size="11" fill="#64748b">상단 '도면·구역 설정'에서 이 현장·층 전용 도면으로 교체할 수 있습니다</text>
+            </svg>
+        `;
+    }
+
+    function renderFloorplanBgs() {
+        const site = getCurrentSite();
+        const floor = FLOORS[selectedFloorIndex];
+        const cfg = getFloorConfig(appState.siteId, floor.id);
+        const bgHtml = cfg.imageDataUrl
+            ? `<img src="${cfg.imageDataUrl}" alt="${site.name} ${floor.name} 도면" class="w-full h-full object-fill opacity-95">`
+            : buildBlueprintSVG(site.name, floor.name, cfg.sectors.length);
+
+        ["reportFloorplanBg", "heatmapFloorplanBg", "uwbFloorplanBg"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = bgHtml;
+        });
+
+        const badgeText = cfg.isCustomImage
+            ? `맞춤 도면 · ${cfg.sectors.length}구역`
+            : (cfg.isCustomLayout ? `기본 도면 · 맞춤 ${cfg.sectors.length}구역` : `기본 도면 · ${cfg.sectors.length}구역`);
+        const badgeCls = (cfg.isCustomImage || cfg.isCustomLayout)
+            ? "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300"
+            : "text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600";
+
+        ["reportPlanStatusBadge", "heatPlanStatusBadge"].forEach((id) => {
+            const b = document.getElementById(id);
+            if (b) { b.textContent = badgeText; b.className = badgeCls; }
+        });
+    }
+
+    /* ============================================================
+       7. 현장별·층별 도면 및 구역(섹터) 편집 모달 로직
+       ============================================================ */
+    function openPlanManagerModal() {
+        const site = getCurrentSite();
+        const floor = FLOORS[selectedFloorIndex];
+        const cfg = getFloorConfig(appState.siteId, floor.id);
+
+        planDraft = {
+            imageDataUrl: cfg.imageDataUrl,
+            sectors: cfg.sectors.map((s) => ({ ...s })),
+            isCustomLayout: cfg.isCustomLayout
+        };
+        isDrawMode = false;
+        updateDrawModeUI();
+
+        document.getElementById("planMgrTargetLabel").textContent = `대상: ${site.name} · ${floor.name}`;
+        renderPlanEditorStage();
+        document.getElementById("planManagerModal").classList.remove("hidden");
+    }
+
+    function closePlanManagerModal() {
+        isDrawMode = false;
+        drawStart = null;
+        document.getElementById("drawPreviewBox").classList.add("hidden");
+        document.getElementById("planManagerModal").classList.add("hidden");
+    }
+
+    function updateDrawModeUI() {
+        const btn = document.getElementById("btnToggleDrawMode");
+        const stage = document.getElementById("planEditorStage");
+        if (isDrawMode) {
+            btn.textContent = "직접 구역 그리기: ON";
+            btn.className = "px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold shadow-sm";
+            stage.classList.add("cursor-crosshair");
+        } else {
+            btn.textContent = "직접 구역 그리기: OFF";
+            btn.className = "px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700";
+            stage.classList.remove("cursor-crosshair");
+        }
+    }
+
+    function renderPlanEditorStage() {
+        const site = getCurrentSite();
+        const floor = FLOORS[selectedFloorIndex];
+        const bgEl = document.getElementById("planEditorBg");
+        bgEl.innerHTML = planDraft.imageDataUrl
+            ? `<img src="${planDraft.imageDataUrl}" alt="편집 도면" class="w-full h-full object-fill opacity-95">`
+            : buildBlueprintSVG(site.name, floor.name, planDraft.sectors.length);
+
+        document.getElementById("planMgrSectorCount").textContent = `현재 ${planDraft.sectors.length}개 구역`;
+
+        const overlay = document.getElementById("planEditorCells");
+        overlay.innerHTML = "";
+        planDraft.sectors.forEach((sec, idx) => {
+            const cell = document.createElement("div");
+            cell.className = "fp-cell";
+            cell.style.left = (sec.x * 100) + "%";
+            cell.style.top = (sec.y * 100) + "%";
+            cell.style.width = (sec.w * 100) + "%";
+            cell.style.height = (sec.h * 100) + "%";
+            cell.style.background = "rgba(37, 99, 235, 0.22)";
+            cell.style.color = "#1e3a8a";
+            cell.title = "클릭하여 이 구역 삭제";
+            cell.innerHTML = `<div>${sec.id}</div><div class="text-[8px] opacity-75">삭제</div>`;
+            cell.addEventListener("click", (e) => {
+                e.stopPropagation();
+                if (isDrawMode) return;
+                planDraft.sectors.splice(idx, 1);
+                planDraft.isCustomLayout = true;
+                renderPlanEditorStage();
+            });
+            overlay.appendChild(cell);
+        });
+    }
+
+    function getNextSectorIdForDraft() {
+        const floor = FLOORS[selectedFloorIndex];
+        let num = planDraft.sectors.length + 1;
+        const used = new Set(planDraft.sectors.map((s) => s.id));
+        while (used.has(`${floor.prefix}-${num}`)) num++;
+        return `${floor.prefix}-${num}`;
+    }
+
+    /* ============================================================
+       8. 탭 · 역할 · 현장 전환
+       ============================================================ */
+    function renderSiteSelect() {
+        const sel = document.getElementById("siteSelect");
+        sel.innerHTML = "";
+        appState.sites.forEach((s) => {
+            const opt = document.createElement("option");
+            opt.value = s.id; opt.textContent = s.name;
+            sel.appendChild(opt);
+        });
+        sel.value = appState.siteId;
+    }
+
+    function renderUserSelect() {
+        const sel = document.getElementById("userProfileSelect");
+        sel.innerHTML = "";
+        const list = getUsers();
+        list.forEach((u) => {
+            const opt = document.createElement("option");
+            opt.value = u.id;
+            const tag = u.role === "admin" ? "[관리자]" : "[작업자]";
+            opt.textContent = `${tag} ${u.name} (${u.team})`;
+            sel.appendChild(opt);
+        });
+        if (!list.some((u) => u.id === appState.userId)) {
+            appState.userId = list[0].id;
+        }
+        sel.value = appState.userId;
+    }
+
+    function renderUserManagerList() {
+        const list = getUsers();
+        const admins = list.filter((u) => u.role === "admin").length;
+        const workers = list.length - admins;
+        document.getElementById("userMgrCountBadge").textContent = `총 ${list.length}명 (관리자 ${admins} · 작업자 ${workers})`;
+
+        const box = document.getElementById("userMgrList");
+        box.innerHTML = "";
+        list.forEach((u) => {
+            const row = document.createElement("div");
+            row.className = "flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-white";
+            const badge = u.role === "admin"
+                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 text-white">관리자</span>`
+                : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">작업자</span>`;
+            row.innerHTML = `
+                <div class="flex items-center gap-2">
+                    ${badge}
+                    <span class="text-xs font-bold text-slate-900">${u.name}</span>
+                    <span class="text-xs text-slate-500">${u.team}</span>
+                </div>
+                <button type="button" class="del-user-btn text-[11px] font-semibold text-rose-600 hover:underline">삭제</button>
+            `;
+            row.querySelector(".del-user-btn").addEventListener("click", () => {
+                if (appState.users.length <= 1) {
+                    showToast("최소 1명의 인원은 남아 있어야 합니다.", "amber");
+                    return;
+                }
+                appState.users = appState.users.filter((item) => item.id !== u.id);
+                if (appState.userId === u.id) {
+                    appState.userId = appState.users[0].id;
+                }
+                saveState();
+                renderUserSelect();
+                renderUserManagerList();
+                refreshAll();
+                showToast(`${u.name} (${u.team}) 인원이 삭제되었습니다.`, "slate");
+            });
+            box.appendChild(row);
+        });
+    }
+
+    function isAdmin() {
+        return appState.role === "admin";
+    }
+
+    function applyRolePermissionsUI() {
+        const admin = isAdmin();
+        const wBtn = document.getElementById("roleWorkerBtn");
+        const aBtn = document.getElementById("roleAdminBtn");
+        const nav = document.getElementById("mainNav");
+
+        if (admin) {
+            aBtn.className = "px-2.5 py-1 rounded-md text-xs font-bold bg-slate-900 text-white transition";
+            wBtn.className = "px-2.5 py-1 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition";
+            nav.className = "grid grid-cols-5 gap-1 bg-slate-100 p-1 rounded-xl";
+            document.getElementById("tab-home").classList.remove("hidden");
+            document.getElementById("tab-heatmap").classList.remove("hidden");
+            document.getElementById("tab-actions").textContent = "조치관리";
+            document.getElementById("tab-uwb").textContent = "UWB·출입";
+            document.getElementById("actionsScreenTitle").textContent = "Closed-Loop 신고 조치관리 (관리자)";
+            document.getElementById("actionsScreenDesc").textContent = "현장 전체 신고의 담당자 배정, 4단계 상태 전환(접수 → 확인 → 조치중 → 완료) 및 삭제를 관리합니다.";
+        } else {
+            wBtn.className = "px-2.5 py-1 rounded-md text-xs font-bold bg-blue-600 text-white transition";
+            aBtn.className = "px-2.5 py-1 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition";
+            nav.className = "grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl";
+            document.getElementById("tab-home").classList.add("hidden");
+            document.getElementById("tab-heatmap").classList.add("hidden");
+            document.getElementById("tab-actions").textContent = "내 신고·확인";
+            document.getElementById("tab-uwb").textContent = "출입·식권";
+            document.getElementById("actionsScreenTitle").textContent = "내 신고 현황 및 개선 확인";
+            document.getElementById("actionsScreenDesc").textContent = "내가 등록한 위험 신고의 조치 진행 상태를 보고, 완료된 항목의 안전 여부를 최종 확인합니다.";
+        }
+
+        // 관리자 전용 버튼 숨김/표시
+        ["adminHeaderTools", "btnAddSite", "btnManageUsers", "btnOpenPlanMgrReport", "btnQuickUploadPlanWrap", "btnResetExposure", "uwbLiveMonitorCard"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (admin) el.classList.remove("hidden");
+            else el.classList.add("hidden");
+        });
+    }
+
+    function setTab(tab) {
+        if (!isAdmin() && (tab === "home" || tab === "heatmap")) {
+            tab = "report";
+        }
+        currentTab = tab;
+        ["home", "report", "heatmap", "actions", "uwb"].forEach((t) => {
+            const btn = document.getElementById(`tab-${t}`);
+            const sec = document.getElementById(`screen-${t}`);
+            const hiddenByRole = !isAdmin() && (t === "home" || t === "heatmap");
+            if (t === tab) {
+                btn.className = "tab-btn py-2 px-1 rounded-lg text-[11px] sm:text-sm font-semibold transition whitespace-nowrap bg-slate-900 text-white shadow-sm" + (hiddenByRole ? " hidden" : "");
+                sec.classList.remove("hidden");
+            } else {
+                btn.className = "tab-btn py-2 px-1 rounded-lg text-[11px] sm:text-sm font-semibold transition whitespace-nowrap text-slate-600 hover:text-slate-900" + (hiddenByRole ? " hidden" : "");
+                sec.classList.add("hidden");
+            }
+        });
+        refreshAll();
+    }
+
+    function openAdminPinModal(onSuccess, onCancel) {
+        if (!ADMIN_PIN_ENABLED || adminUnlocked) {
+            onSuccess();
+            return;
+        }
+        pendingAdminCallback = onSuccess;
+        pendingAdminCancel = onCancel || null;
+        const inp = document.getElementById("adminPinInput");
+        const err = document.getElementById("adminPinError");
+        inp.value = "";
+        err.classList.add("hidden");
+        document.getElementById("adminPinModal").classList.remove("hidden");
+        setTimeout(() => inp.focus(), 50);
+    }
+
+    function closeAdminPinModal(runCancel = false) {
+        document.getElementById("adminPinModal").classList.add("hidden");
+        const cancelFn = pendingAdminCancel;
+        pendingAdminCallback = null;
+        pendingAdminCancel = null;
+        if (runCancel && typeof cancelFn === "function") cancelFn();
+    }
+
+    function verifyAdminPin() {
+        const inp = document.getElementById("adminPinInput");
+        const err = document.getElementById("adminPinError");
+        if (inp.value.trim() === ADMIN_PIN) {
+            adminUnlocked = true;
+            const okFn = pendingAdminCallback;
+            closeAdminPinModal(false);
+            if (typeof okFn === "function") okFn();
+        } else {
+            err.classList.remove("hidden");
+            inp.value = "";
+            inp.focus();
+        }
+    }
+
+    function setRole(role, silent = false) {
+        if (role === "worker") {
+            adminUnlocked = false;
+        }
+        appState.role = role;
+        saveState();
+        applyRolePermissionsUI();
+        if (role === "worker" && (currentTab === "home" || currentTab === "heatmap")) {
+            setTab("report");
+        } else if (role === "admin" && !silent) {
+            setTab("home");
+        } else {
+            setTab(currentTab);
+        }
+        if (!silent) {
+            showToast(role === "admin" ? "관리자 모드: 대시보드·히트맵·도면 편집·조치 권한이 활성화되었습니다." : "작업자 모드: 간편 신고·내 신고 확인·UWB 경고만 표시됩니다.", role === "admin" ? "slate" : "blue");
+        }
+    }
+
+    function syncFloor(idx) {
+        selectedFloorIndex = idx;
+        ["floorSelect", "heatFloorSelect", "uwbFloorSelect"].forEach((id) => {
+            document.getElementById(id).value = String(idx);
+        });
+        renderFloorplanBgs();
+        refreshAll();
+    }
+
+    /* ============================================================
+       9. 홈 대시보드 렌더링
+       ============================================================ */
+    function renderHome() {
+        const site = getCurrentSite();
+        document.getElementById("homeSiteLabel").textContent = site.name;
+        document.getElementById("homeRoleLabel").textContent = appState.role === "admin" ? "관리자 모드" : "작업자 모드";
+
+        const list = getSiteReports();
+        const cRecv = list.filter((r) => r.status === "접수").length;
+        const cConf = list.filter((r) => r.status === "확인").length;
+        const cProg = list.filter((r) => r.status === "조치중").length;
+        const cDone = list.filter((r) => r.status === "완료").length;
+        const openCnt = cRecv + cConf + cProg;
+        const rate = list.length ? Math.round((cDone / list.length) * 100) : 0;
+        const verifiedCnt = list.filter((r) => r.workerVerified).length;
+        const uncertainCnt = list.filter((r) => r.locationMeta && r.locationMeta.uncertain).length;
+
+        const zoneCounts = {};
+        list.forEach((r) => { zoneCounts[r.locationCode] = (zoneCounts[r.locationCode] || 0) + 1; });
+        const repeatZones = Object.entries(zoneCounts).filter(([, c]) => c >= 2);
+
+        document.getElementById("homeKpiOpen").textContent = `${openCnt}건`;
+        document.getElementById("homeKpiOpenDetail").textContent = `접수 ${cRecv} · 확인 ${cConf} · 조치중 ${cProg}`;
+        document.getElementById("homeKpiRate").textContent = `${rate}%`;
+        document.getElementById("homeKpiVerified").textContent = `작업자 개선확인 ${verifiedCnt}건`;
+        document.getElementById("homeKpiRepeat").textContent = `${repeatZones.length}곳`;
+        document.getElementById("homeKpiUncertain").textContent = `${uncertainCnt}건`;
+
+        // 현재 현장의 커스텀 도면 등록 현황
+        const customFloors = FLOORS.filter((f) => getFloorConfig(appState.siteId, f.id).isCustomImage).map((f) => f.name);
+        document.getElementById("homePlanSummary").textContent = customFloors.length
+            ? `맞춤 도면 적용 층: ${customFloors.join(", ")}`
+            : "아직 업로드된 맞춤 도면이 없습니다 (기본 도면 사용 중)";
+
+        const stages = [
+            { label: "1. 접수", count: cRecv, color: "bg-rose-500" },
+            { label: "2. 확인", count: cConf, color: "bg-amber-500" },
+            { label: "3. 조치중", count: cProg, color: "bg-blue-500" },
+            { label: "4. 완료", count: cDone, color: "bg-emerald-500" }
+        ];
+        const stageBox = document.getElementById("homeStageBreakdown");
+        stageBox.innerHTML = "";
+        stages.forEach((st) => {
+            const pct = list.length ? Math.round((st.count / list.length) * 100) : 0;
+            const row = document.createElement("div");
+            row.className = "space-y-1";
+            row.innerHTML = `
+                <div class="flex justify-between text-xs"><span class="font-semibold text-slate-700">${st.label}</span><span class="font-bold">${st.count}건 (${pct}%)</span></div>
+                <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full ${st.color}" style="width:${pct}%"></div></div>
+            `;
+            stageBox.appendChild(row);
+        });
+
+        const priBox = document.getElementById("homePriorityList");
+        priBox.innerHTML = "";
+        const urgent = list.filter((r) => r.status !== "완료").sort((a, b) => {
+            const pScore = { "높음": 3, "보통": 2, "낮음": 1 };
+            return (pScore[b.priority] || 1) - (pScore[a.priority] || 1);
+        }).slice(0, 4);
+
+        if (urgent.length === 0) {
+            priBox.innerHTML = `<div class="text-xs text-slate-400 py-6 text-center">현재 미조치 위험 항목이 없습니다.</div>`;
+        } else {
+            urgent.forEach((r) => {
+                const isRepeat = (zoneCounts[r.locationCode] || 0) >= 2;
+                const item = document.createElement("button");
+                item.type = "button";
+                item.className = "w-full text-left rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 p-3 flex flex-wrap items-center justify-between gap-2 transition";
+                item.innerHTML = `
+                    <div class="space-y-0.5">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-xs font-bold text-slate-900">${r.floorName} · ${r.sectorName}</span>
+                            ${priorityBadge(r.priority)}
+                            ${statusBadge(r.status)}
+                            ${isRepeat ? `<span class="px-1.5 py-0.5 rounded bg-orange-100 text-orange-700 text-[10px] font-bold">반복구역</span>` : ""}
+                            ${r.locationMeta && r.locationMeta.uncertain ? `<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold">위치불확실</span>` : ""}
+                        </div>
+                        <div class="text-xs text-slate-600">${r.hazardType} — ${r.hazardDetail || "상세 없음"}</div>
+                    </div>
+                    <span class="text-[11px] font-semibold text-blue-600">상세 →</span>
+                `;
+                item.addEventListener("click", () => openSectorModal(r.floorId, r.sectorId));
+                priBox.appendChild(item);
+            });
+        }
+    }
+
+    function statusBadge(st) {
+        const map = { "접수": "bg-rose-100 text-rose-700", "확인": "bg-amber-100 text-amber-800", "조치중": "bg-blue-100 text-blue-700", "완료": "bg-emerald-100 text-emerald-700" };
+        return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${map[st] || "bg-slate-200 text-slate-700"}">${st}</span>`;
+    }
+
+    function priorityBadge(p) {
+        const map = { "높음": "bg-rose-600 text-white", "보통": "bg-slate-200 text-slate-700", "낮음": "bg-slate-100 text-slate-500" };
+        return `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${map[p] || "bg-slate-200"}">우선:${p}</span>`;
+    }
+
+    /* ============================================================
+       10. 위험 신고 화면
+       ============================================================ */
+    function renderSectorSelector() {
+        const floor = FLOORS[selectedFloorIndex];
+        const cfg = getFloorConfig(appState.siteId, floor.id);
+        const wrap = document.getElementById("sectorFloorplanCells");
+        wrap.innerHTML = "";
+        const siteReports = getSiteReports();
+
+        cfg.sectors.forEach((sec) => {
+            const openCnt = siteReports.filter((r) => r.floorId === floor.id && r.sectorId === sec.id && r.status !== "완료").length;
+            const isSuggested = uwbSuggested && uwbSuggested.floorId === floor.id && uwbSuggested.sectorId === sec.id;
+
+            const cell = document.createElement("div");
+            cell.className = "fp-cell"
+                + (selectedSectorId === sec.id ? " selected" : "")
+                + (isSuggested ? " suggested" : "");
+            cell.style.left = (sec.x * 100) + "%";
+            cell.style.top = (sec.y * 100) + "%";
+            cell.style.width = (sec.w * 100) + "%";
+            cell.style.height = (sec.h * 100) + "%";
+
+            if (selectedSectorId !== sec.id) {
+                cell.style.background = openCnt > 0 ? "rgba(239, 68, 68, 0.22)" : "rgba(59, 130, 246, 0.12)";
+                cell.style.color = openCnt > 0 ? "#991b1b" : "#1e3a8a";
+            }
+            cell.innerHTML = `<div>${sec.id}</div>${openCnt > 0 ? `<div class="text-[9px]">${openCnt}건</div>` : ""}`;
+            cell.addEventListener("click", () => {
+                selectedSectorId = sec.id;
+                updateReportLocationUI();
+                renderSectorSelector();
+            });
+            wrap.appendChild(cell);
+        });
+    }
+
+    function updateReportLocationUI() {
+        const floor = FLOORS[selectedFloorIndex];
+        const badge = document.getElementById("selectedSectorBadge");
+        const corrBox = document.getElementById("locationCorrectionBox");
+        const regBtn = document.getElementById("btnRegister");
+
+        if (selectedSectorId) {
+            badge.className = "w-full rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-800";
+            badge.textContent = `${floor.name} · ${selectedSectorId} 구역 (${floor.id}-${selectedSectorId})`;
+            regBtn.disabled = false;
+        } else {
+            badge.className = "w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-500";
+            badge.textContent = "아래 평면도에서 구역을 터치하세요";
+            regBtn.disabled = true;
+        }
+
+        if (uwbSuggested && selectedSectorId && (uwbSuggested.floorId !== floor.id || uwbSuggested.sectorId !== selectedSectorId)) {
+            corrBox.classList.remove("hidden");
+            document.getElementById("locationCorrectionDiff").textContent = `제안 ${uwbSuggested.floorId}-${uwbSuggested.sectorId} → 수정 ${floor.id}-${selectedSectorId}`;
+        } else {
+            corrBox.classList.add("hidden");
+        }
+    }
+
+    function renderSelectedThumbs() {
+        const wrap = document.getElementById("selectedThumbs");
+        wrap.innerHTML = "";
+        selectedImages.forEach((src, i) => {
+            const box = document.createElement("div");
+            box.className = "relative shrink-0";
+            box.innerHTML = `<img src="${src}" alt="첨부" class="w-16 h-16 object-cover rounded-lg border border-slate-200"><button type="button" class="rm-img absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold">✕</button>`;
+            box.querySelector(".rm-img").addEventListener("click", () => {
+                selectedImages.splice(i, 1);
+                renderSelectedThumbs();
+            });
+            wrap.appendChild(box);
+        });
+    }
+
+    /* ============================================================
+       11. 관리자 히트맵 & 통계
+       ============================================================ */
+    function heatStyle(count) {
+        if (count === 0) return { bg: "rgba(52, 211, 153, 0.34)", text: "#065f46" };
+        if (count === 1) return { bg: "rgba(251, 191, 36, 0.78)", text: "#78350f" };
+        if (count === 2) return { bg: "rgba(249, 115, 22, 0.85)", text: "#ffffff" };
+        return { bg: "rgba(225, 29, 72, 0.90)", text: "#ffffff" };
+    }
+
+    function renderHeatmapChips() {
+        const wrap = document.getElementById("heatmapHazardChips");
+        wrap.innerHTML = "";
+        [{ id: "ALL", label: "전체 유형" }, ...HAZARD_TYPES].forEach((h) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = heatmapHazardFilter === h.id
+                ? "px-2.5 py-1 rounded-full text-xs font-bold bg-blue-600 text-white"
+                : "px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200";
+            btn.textContent = h.id === "ALL" ? "전체 유형" : h.id;
+            btn.addEventListener("click", () => {
+                heatmapHazardFilter = h.id;
+                renderHeatmapChips();
+                renderHeatmap();
+            });
+            wrap.appendChild(btn);
+        });
+    }
+
+    function renderHeatmap() {
+        const floor = FLOORS[selectedFloorIndex];
+        const cfg = getFloorConfig(appState.siteId, floor.id);
+        const siteReports = getSiteReports();
+        const filtered = siteReports.filter((r) => {
+            if (r.floorId !== floor.id) return false;
+            if (unresolvedOnly && r.status === "완료") return false;
+            if (excludeUncertain && r.locationMeta && r.locationMeta.uncertain) return false;
+            if (heatmapHazardFilter !== "ALL" && r.hazardType !== heatmapHazardFilter) return false;
+            return true;
+        });
+
+        const wrap = document.getElementById("floorplanCells");
+        wrap.innerHTML = "";
+        cfg.sectors.forEach((sec) => {
+            const matched = filtered.filter((r) => r.sectorId === sec.id);
+            const cnt = matched.length;
+            const hasUncertain = matched.some((r) => r.locationMeta && r.locationMeta.uncertain);
+            const st = heatStyle(cnt);
+
+            const cell = document.createElement("div");
+            cell.className = "fp-cell" + (cnt >= 3 ? " hazard-pulse" : "");
+            cell.style.left = (sec.x * 100) + "%";
+            cell.style.top = (sec.y * 100) + "%";
+            cell.style.width = (sec.w * 100) + "%";
+            cell.style.height = (sec.h * 100) + "%";
+            cell.style.background = st.bg;
+            cell.style.color = st.text;
+            cell.innerHTML = `<div>${sec.id}${hasUncertain ? "?" : ""}</div><div>${cnt}건</div>`;
+            cell.addEventListener("click", () => openSectorModal(floor.id, sec.id));
+            wrap.appendChild(cell);
+        });
+
+        const statBox = document.getElementById("hazardStatList");
+        statBox.innerHTML = "";
+        const floorBase = siteReports.filter((r) => r.floorId === floor.id && (!unresolvedOnly || r.status !== "완료"));
+        if (floorBase.length === 0) {
+            statBox.innerHTML = `<div class="text-xs text-slate-400 py-4 text-center">현재 층에 해당하는 신고가 없습니다.</div>`;
+        } else {
+            const counts = {};
+            HAZARD_TYPES.forEach((h) => { counts[h.id] = 0; });
+            floorBase.forEach((r) => { counts[r.hazardType] = (counts[r.hazardType] || 0) + 1; });
+            const maxC = Math.max(...Object.values(counts), 1);
+            HAZARD_TYPES.forEach((h) => {
+                const c = counts[h.id];
+                const pct = Math.round((c / floorBase.length) * 100);
+                const w = Math.round((c / maxC) * 100);
+                const row = document.createElement("div");
+                row.className = "space-y-1";
+                row.innerHTML = `
+                    <div class="flex justify-between text-xs"><span class="font-medium text-slate-700">${h.label}</span><span class="font-bold">${c}건 (${pct}%)</span></div>
+                    <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full ${c > 0 ? "bg-amber-500" : "bg-slate-200"}" style="width:${w}%"></div></div>
+                `;
+                statBox.appendChild(row);
+            });
+        }
+
+        const topBox = document.getElementById("topSectorsList");
+        topBox.innerHTML = "";
+        const map = {};
+        siteReports.forEach((r) => {
+            if (unresolvedOnly && r.status === "완료") return;
+            map[r.locationCode] = (map[r.locationCode] || 0) + 1;
+        });
+        const sorted = Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 5);
+        if (sorted.length === 0) {
+            topBox.innerHTML = `<div class="text-xs text-slate-400 py-4 text-center">집계된 구역이 없습니다.</div>`;
+        } else {
+            sorted.forEach(([loc, cnt], i) => {
+                const [fId, ...sParts] = loc.split("-");
+                const sId = sParts.join("-");
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "w-full flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-left";
+                btn.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full ${i === 0 ? "bg-rose-600 text-white" : "bg-slate-200 text-slate-700"} text-xs font-bold flex items-center justify-center">${i + 1}</span>
+                        <div><div class="text-xs font-bold text-slate-900">${loc}</div><div class="text-[11px] text-slate-500">${cnt >= 2 ? "반복 위험 구역" : "단일 신고"}</div></div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">${cnt}건</span>
+                `;
+                btn.addEventListener("click", () => openSectorModal(fId, sId));
+                topBox.appendChild(btn);
+            });
+        }
+    }
+
+    /* ============================================================
+       12. 신고 조치관리 (4단계 Closed-Loop)
+       ============================================================ */
+    function buildReportCard(report) {
+        const card = document.createElement("div");
+        card.className = "rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2.5";
+
+        const top = document.createElement("div");
+        top.className = "flex flex-wrap items-start justify-between gap-2";
+        top.innerHTML = `
+            <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-sm font-bold text-slate-900">${report.floorName} · ${report.sectorName}</span>
+                    ${statusBadge(report.status)}
+                    ${priorityBadge(report.priority)}
+                    <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">${report.hazardType}</span>
+                    ${report.locationMeta && report.locationMeta.uncertain ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-700">위치 불확실</span>` : ""}
+                </div>
+                <div class="text-[11px] text-slate-500 mt-0.5">신고자: ${report.reporter} · ${fmtDate(report.date)}</div>
+            </div>
+            ${isAdmin() ? `<button type="button" class="del-btn text-[11px] font-semibold text-rose-600 hover:underline">삭제</button>` : ""}
+        `;
+        const delBtn = top.querySelector(".del-btn");
+        if (delBtn) {
+            delBtn.addEventListener("click", () => {
+                appState.reports = appState.reports.filter((r) => r.id !== report.id);
+                saveState();
+                refreshAll();
+                if (activeSectorModal) openSectorModal(activeSectorModal.floorId, activeSectorModal.sectorId);
+                showToast("신고가 삭제되었습니다.", "slate");
+            });
+        }
+        card.appendChild(top);
+
+        if (report.hazardDetail) {
+            const p = document.createElement("p");
+            p.className = "text-xs text-slate-700 bg-white rounded-lg p-2.5 border border-slate-200";
+            p.textContent = report.hazardDetail;
+            card.appendChild(p);
+        }
+
+        if (report.locationMeta && report.locationMeta.rawSector) {
+            const locNote = document.createElement("div");
+            locNote.className = "text-[11px] px-2.5 py-1.5 rounded-lg bg-indigo-50/70 border border-indigo-200/70 text-indigo-900";
+            locNote.textContent = report.locationMeta.corrected
+                ? `UWB 위치 보정 이력: 최초 ${report.locationMeta.rawSector} (신뢰도 ${report.locationMeta.confidence}%) → 최종 ${report.sectorId} · 사유: ${report.locationMeta.reason}`
+                : `UWB 측위 확인: ${report.locationMeta.rawSector} (신뢰도 ${report.locationMeta.confidence}%)`;
+            card.appendChild(locNote);
+        }
+
+        if (report.images && report.images.length > 0) {
+            const row = document.createElement("div");
+            row.className = "flex gap-2 overflow-x-auto";
+            report.images.forEach((src) => {
+                const img = document.createElement("img");
+                img.src = src; img.alt = "조치 전 사진";
+                img.className = "w-16 h-16 object-cover rounded-lg border border-slate-200 cursor-pointer";
+                img.addEventListener("click", () => openImageModal(src));
+                row.appendChild(img);
+            });
+            card.appendChild(row);
+        }
+
+        const ctrlRow = document.createElement("div");
+        ctrlRow.className = "flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/70";
+
+        const assignWrap = document.createElement("div");
+        assignWrap.className = "flex items-center gap-1.5 text-xs";
+        if (isAdmin()) {
+            assignWrap.innerHTML = `<span class="text-slate-500 font-semibold">담당자:</span>`;
+            const assignSel = document.createElement("select");
+            assignSel.className = "rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium";
+            getAssigneeOptions().forEach((a) => {
+                const opt = document.createElement("option");
+                opt.value = a; opt.textContent = a;
+                if ((report.assignee || "미지정") === a) opt.selected = true;
+                assignSel.appendChild(opt);
+            });
+            assignSel.addEventListener("change", (e) => {
+                report.assignee = e.target.value;
+                saveState();
+                showToast(`${report.locationCode} 담당자 → ${report.assignee}`, "blue");
+            });
+            assignWrap.appendChild(assignSel);
+        } else {
+            assignWrap.innerHTML = `<span class="text-slate-500 font-semibold">담당자:</span> <span class="font-bold text-slate-700">${report.assignee || "배정 대기"}</span>`;
+        }
+        ctrlRow.appendChild(assignWrap);
+
+        const btnGroup = document.createElement("div");
+        btnGroup.className = "flex flex-wrap gap-1.5";
+        if (isAdmin()) {
+            if (report.status === "접수") {
+                btnGroup.appendChild(makeSmallBtn("확인 처리", "bg-amber-500 hover:bg-amber-600 text-white", () => advanceStatus(report.id, "확인")));
+            }
+            if (report.status === "접수" || report.status === "확인") {
+                btnGroup.appendChild(makeSmallBtn("조치 시작", "bg-blue-600 hover:bg-blue-700 text-white", () => advanceStatus(report.id, "조치중")));
+            }
+            if (report.status !== "완료") {
+                btnGroup.appendChild(makeSmallBtn("완료 처리", "bg-emerald-600 hover:bg-emerald-700 text-white", () => openResolveModal(report.id)));
+            } else {
+                btnGroup.appendChild(makeSmallBtn("재오픈", "bg-slate-200 hover:bg-slate-300 text-slate-700", () => advanceStatus(report.id, "접수")));
+            }
+        } else {
+            if (report.status === "완료" && !report.workerVerified) {
+                btnGroup.appendChild(makeSmallBtn("작업자 개선 확인", "bg-indigo-600 hover:bg-indigo-700 text-white", () => {
+                    report.workerVerified = true;
+                    report.history.push({ status: "작업자 확인", at: new Date().toISOString(), by: `${getCurrentUser().name} (${getCurrentUser().team})` });
+                    saveState(); refreshAll();
+                    if (activeSectorModal) openSectorModal(activeSectorModal.floorId, activeSectorModal.sectorId);
+                    showToast("현장 개선 확인이 완료되었습니다.", "emerald");
+                }));
+            } else if (report.status !== "완료") {
+                const note = document.createElement("span");
+                note.className = "text-[11px] text-slate-400 font-medium";
+                note.textContent = "관리자 조치 대기/진행 중";
+                btnGroup.appendChild(note);
+            }
+        }
+        ctrlRow.appendChild(btnGroup);
+        card.appendChild(ctrlRow);
+
+        if (report.status === "완료") {
+            const doneBox = document.createElement("div");
+            doneBox.className = "rounded-lg bg-emerald-50 border border-emerald-200 p-2.5 text-xs text-emerald-900 space-y-1.5";
+            doneBox.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <span class="font-bold">조치 완료 (${fmtDate(report.resolvedAt)})</span>
+                    ${report.workerVerified ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">작업자 안전 확인됨</span>` : `<span class="text-[10px] text-amber-700 font-semibold">작업자 확인 대기</span>`}
+                </div>
+                <div>${report.resolveMemo || "위험 요소 제거 완료"}</div>
+            `;
+            if (report.resolvePhoto) {
+                const img = document.createElement("img");
+                img.src = report.resolvePhoto; img.alt = "조치 후 사진";
+                img.className = "w-16 h-16 object-cover rounded-lg border border-emerald-300 cursor-pointer";
+                img.addEventListener("click", () => openImageModal(report.resolvePhoto));
+                doneBox.appendChild(img);
+            }
+            card.appendChild(doneBox);
+        }
+
+        if (report.history && report.history.length > 0) {
+            const hist = document.createElement("div");
+            hist.className = "text-[10px] text-slate-400 flex flex-wrap gap-x-2 gap-y-0.5";
+            hist.textContent = "이력: " + report.history.map((h) => `${h.status}(${fmtDate(h.at).slice(5)})`).join(" → ");
+            card.appendChild(hist);
+        }
+        return card;
+    }
+
+    function makeSmallBtn(text, cls, fn) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `px-2.5 py-1 rounded-lg text-xs font-semibold transition ${cls}`;
+        b.textContent = text;
+        b.addEventListener("click", fn);
+        return b;
+    }
+
+    function advanceStatus(id, nextStatus, memo = "", photo = null) {
+        const r = appState.reports.find((item) => item.id === id);
+        if (!r) return;
+        const user = getCurrentUser();
+        r.status = nextStatus;
+        if (nextStatus === "완료") {
+            r.resolvedAt = new Date().toISOString();
+            r.resolveMemo = memo;
+            r.resolvePhoto = photo;
+        } else if (nextStatus === "접수") {
+            r.resolvedAt = null;
+            r.workerVerified = false;
+        }
+        r.history = r.history || [];
+        r.history.push({ status: nextStatus, at: new Date().toISOString(), by: `${user.name} (${user.team})` });
+        saveState();
+        refreshAll();
+        if (activeSectorModal) openSectorModal(activeSectorModal.floorId, activeSectorModal.sectorId);
+        showToast(`${r.locationCode} 상태 → '${nextStatus}'`, nextStatus === "완료" ? "emerald" : "blue");
+    }
+
+    function renderActionsList() {
+        const user = getCurrentUser();
+        const myLabel = `${user.name} (${user.team})`;
+        const list = isAdmin() ? getSiteReports() : getSiteReports().filter((r) => r.reporter === myLabel);
+        const filtered = actionStatusFilter === "ALL" ? list : list.filter((r) => r.status === actionStatusFilter);
+        document.getElementById("actionsCount").textContent = `(${filtered.length}건)`;
+        const box = document.getElementById("actionList");
+        box.innerHTML = "";
+        if (filtered.length === 0) {
+            box.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">해당 상태의 신고 내역이 없습니다.</div>`;
+            return;
+        }
+        filtered.forEach((r) => box.appendChild(buildReportCard(r)));
+    }
+
+    /* ============================================================
+       13. UWB 위험 노출 분석 시뮬레이터 & QR 출입·식권
+       ============================================================ */
+    function playBeep() {
+        if (!uwbSoundEnabled || !hasUserInteracted) return;
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            const ctx = new Ctx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(880, ctx.currentTime);
+            gain.gain.setValueAtTime(0.08, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(); osc.stop(ctx.currentTime + 0.2);
+        } catch (e) {}
+    }
+
+    function findSectorAt(nx, ny, sectors) {
+        if (!sectors || sectors.length === 0) return "미지정";
+        let best = sectors[0].id, minD = Infinity;
+        for (const r of sectors) {
+            if (nx >= r.x && nx <= r.x + r.w && ny >= r.y && ny <= r.y + r.h) return r.id;
+            const d = Math.hypot((nx - (r.x + r.w / 2)) * BUILDING_W, (ny - (r.y + r.h / 2)) * BUILDING_H);
+            if (d < minD) { minD = d; best = r.id; }
+        }
+        return best;
+    }
+
+    function ensurePersonnelPositions() {
+        const users = getUsers();
+        const seedSpots = [
+            { x: 0.58, y: 0.67 }, { x: 0.34, y: 0.67 }, { x: 0.74, y: 0.67 },
+            { x: 0.86, y: 0.45 }, { x: 0.78, y: 0.18 }, { x: 0.14, y: 0.82 },
+            { x: 0.62, y: 0.50 }, { x: 0.45, y: 0.58 }
+        ];
+        users.forEach((u, idx) => {
+            if (!uwbPersonnelPositions[u.id]) {
+                const spot = seedSpots[idx % seedSpots.length];
+                uwbPersonnelPositions[u.id] = {
+                    x: spot.x,
+                    y: spot.y,
+                    vx: (idx % 2 === 0 ? 1 : -1) * 0.045,
+                    vy: (idx % 3 === 0 ? 0.025 : -0.025),
+                    dangerSec: 0,
+                    lastAlertKey: ""
+                };
+            }
+        });
+        // 현재 선택된 내 프로필 위치는 uwbPos와 항상 동기화
+        const me = getCurrentUser();
+        if (me && uwbPersonnelPositions[me.id]) {
+            uwbPersonnelPositions[me.id].x = uwbPos.x;
+            uwbPersonnelPositions[me.id].y = uwbPos.y;
+        }
+    }
+
+    function pushUwbAlarm(user, floorName, sectorId, distM, types) {
+        const nowStr = fmtDate(new Date().toISOString()).slice(11);
+        const roleTag = user.role === "admin" ? "관리자" : "작업자";
+        uwbAlarmLog.unshift({
+            id: genId(),
+            time: nowStr,
+            userLabel: `${user.name} (${user.team})`,
+            roleTag,
+            sectorText: `${floorName} ${sectorId}`,
+            distStr: `${distM.toFixed(1)}m`,
+            typesText: types.join(", ")
+        });
+        if (uwbAlarmLog.length > 25) uwbAlarmLog.pop();
+        renderUwbAlarmFeed();
+    }
+
+    function renderUwbAlarmFeed() {
+        const feed = document.getElementById("uwbAlarmFeed");
+        if (!feed) return;
+        if (uwbAlarmLog.length === 0) {
+            feed.innerHTML = `<div class="text-xs text-slate-400 py-6 text-center">아직 위험 구역 접근 경보가 발생하지 않았습니다.<br>'자동 순찰'을 켜거나 위험 구역 근처를 클릭해 테스트하세요.</div>`;
+            return;
+        }
+        feed.innerHTML = uwbAlarmLog.map((a) => `
+            <div class="rounded-lg bg-white border border-rose-200 px-2.5 py-2 text-[11px] flex items-start justify-between gap-2">
+                <div>
+                    <div class="font-bold text-rose-700">[${a.roleTag}] ${a.userLabel} → ${a.sectorText} (${a.distStr})</div>
+                    <div class="text-slate-600 mt-0.5">미조치 위험(${a.typesText}) 반경 접근 경보</div>
+                </div>
+                <span class="text-[10px] text-slate-400 shrink-0">${a.time}</span>
+            </div>
+        `).join("");
+    }
+
+    function evaluateUwbState() {
+        ensurePersonnelPositions();
+        const floor = FLOORS[selectedFloorIndex];
+        const cfg = getFloorConfig(appState.siteId, floor.id);
+        const openReports = getSiteReports().filter((r) => r.floorId === floor.id && r.status !== "완료");
+        const centers = [];
+        cfg.sectors.forEach((sec) => {
+            const matched = openReports.filter((r) => r.sectorId === sec.id);
+            if (matched.length > 0) {
+                centers.push({
+                    sectorId: sec.id, cx: sec.x + sec.w / 2, cy: sec.y + sec.h / 2,
+                    count: matched.length, types: [...new Set(matched.map((m) => m.hazardType))]
+                });
+            }
+        });
+        let closest = null;
+        centers.forEach((c) => {
+            const distM = Math.hypot((uwbPos.x - c.cx) * BUILDING_W, (uwbPos.y - c.cy) * BUILDING_H);
+            if (!closest || distM < closest.distM) closest = { ...c, distM };
+        });
+        return { floor, sectors: cfg.sectors, centers, closest };
+    }
+
+    function renderUwbView() {
+        const { floor, sectors, centers, closest } = evaluateUwbState();
+        const overlay = document.getElementById("uwbCellsOverlay");
+        overlay.innerHTML = "";
+
+        sectors.forEach((sec) => {
+            const h = centers.find((c) => c.sectorId === sec.id);
+            const cell = document.createElement("div");
+            cell.className = "fp-cell" + (h ? " hazard-pulse" : "");
+            cell.style.left = (sec.x * 100) + "%";
+            cell.style.top = (sec.y * 100) + "%";
+            cell.style.width = (sec.w * 100) + "%";
+            cell.style.height = (sec.h * 100) + "%";
+            cell.style.pointerEvents = "none";
+            if (h) {
+                cell.style.background = "rgba(225, 29, 72, 0.44)";
+                cell.style.color = "#ffffff";
+                cell.innerHTML = `<div>${sec.id}</div><div>미조치 ${h.count}</div>`;
+            } else {
+                cell.style.background = "rgba(148, 163, 184, 0.08)";
+                cell.style.color = "#64748b";
+                cell.innerHTML = `<div>${sec.id}</div>`;
+            }
+            overlay.appendChild(cell);
+        });
+
+        const pin = document.getElementById("uwbWorkerPin");
+        const ring = document.getElementById("uwbWorkerRing");
+        pin.style.left = (uwbPos.x * 100) + "%";
+        pin.style.top = (uwbPos.y * 100) + "%";
+        ring.style.left = (uwbPos.x * 100) + "%";
+        ring.style.top = (uwbPos.y * 100) + "%";
+        ring.style.width = ((uwbRadiusM * 2 / BUILDING_W) * 100) + "%";
+        ring.style.height = ((uwbRadiusM * 2 / BUILDING_H) * 100) + "%";
+
+        const curSec = findSectorAt(uwbPos.x, uwbPos.y, sectors);
+        const card = document.getElementById("uwbStatusCard");
+        const badge = document.getElementById("uwbStatusBadge");
+        const detail = document.getElementById("uwbStatusDetail");
+        const banner = document.getElementById("uwbGlobalAlert");
+
+        pin.classList.remove("danger", "lost");
+        ring.classList.remove("danger", "lost");
+
+        if (uwbSignalLost) {
+            pin.classList.add("lost");
+            ring.classList.add("lost");
+            document.getElementById("uwbCurrentPosText").textContent = "측위 신호 끊김 (음영 구역)";
+            card.className = "rounded-xl border border-slate-300 bg-slate-100 p-3.5 space-y-2";
+            badge.className = "text-xs font-bold text-slate-700";
+            badge.textContent = "측위 미확인 — '노출 없음'으로 처리하지 않음";
+            detail.textContent = "신호가 끊긴 시간은 안전 체류가 아닌 '측위 끊김(미확인)' 항목으로 별도 분리 기록됩니다.";
+            banner.classList.add("hidden");
+            return;
+        }
+
+        document.getElementById("uwbCurrentPosText").textContent = `${floor.name} · ${curSec} 구역 (±0.3m)`;
+
+        // 전 인원 핀 렌더링 & 위험 접근 판정
+        const users = getUsers();
+        const me = getCurrentUser();
+        const peersLayer = document.getElementById("uwbPeersLayer");
+        const boardEl = document.getElementById("uwbPersonnelBoard");
+        peersLayer.innerHTML = "";
+        boardEl.innerHTML = "";
+        document.getElementById("uwbOnlineCountBadge").textContent = `${users.length}명 실시간 추적`;
+
+        let activeAlarmsNow = [];
+
+        users.forEach((u) => {
+            const p = uwbPersonnelPositions[u.id];
+            if (!p) return;
+            const isMe = me && u.id === me.id;
+            const isLost = isMe && uwbSignalLost;
+            const secName = isLost ? "측위 끊김" : findSectorAt(p.x, p.y, sectors);
+
+            let nearestHaz = null;
+            if (!isLost) {
+                centers.forEach((c) => {
+                    const d = Math.hypot((p.x - c.cx) * BUILDING_W, (p.y - c.cy) * BUILDING_H);
+                    if (!nearestHaz || d < nearestHaz.distM) nearestHaz = { ...c, distM: d };
+                });
+            }
+            const inDanger = Boolean(nearestHaz && nearestHaz.distM <= uwbRadiusM);
+
+            if (inDanger) {
+                activeAlarmsNow.push({ user: u, hazard: nearestHaz });
+                const aKey = `${appState.siteId}-${floor.id}-${nearestHaz.sectorId}`;
+                if (p.lastAlertKey !== aKey) {
+                    p.lastAlertKey = aKey;
+                    pushUwbAlarm(u, floor.name, nearestHaz.sectorId, nearestHaz.distM, nearestHaz.types);
+                    playBeep();
+                    if (isAdmin() && hasUserInteracted) {
+                        showToast(`경고! ${u.name}(${u.team}) → ${floor.name} ${nearestHaz.sectorId} (${nearestHaz.distM.toFixed(1)}m) 접근`, "rose");
+                        if (navigator.vibrate) {
+                            try { navigator.vibrate([120, 60, 120]); } catch (e) {}
+                        }
+                    }
+                }
+            } else {
+                p.lastAlertKey = "";
+            }
+
+            // 다른 인원 핀(내 핀은 uwbWorkerPin으로 표시)
+            if (!isMe) {
+                const peerEl = document.createElement("div");
+                peerEl.className = "uwb-peer-pin" + (inDanger ? " danger" : "");
+                peerEl.style.left = (p.x * 100) + "%";
+                peerEl.style.top = (p.y * 100) + "%";
+                const dotBg = u.role === "admin" ? "#7c3aed" : "#0284c7";
+                peerEl.innerHTML = `
+                    <div class="uwb-peer-dot" style="background:${dotBg};">${u.name.slice(0, 1)}</div>
+                    <div class="uwb-peer-label">${u.name}</div>
+                `;
+                peersLayer.appendChild(peerEl);
+            }
+
+            // 상황판 행 추가
+            const row = document.createElement("div");
+            row.className = `rounded-lg border px-2.5 py-2 flex items-center justify-between gap-2 text-xs ${inDanger ? "bg-rose-50 border-rose-300" : "bg-white border-slate-200"}`;
+            const rolePill = u.role === "admin"
+                ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-purple-100 text-purple-700">관리자</span>`
+                : `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-100 text-sky-700">작업자</span>`;
+            const statusPill = isLost
+                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">신호 끊김</span>`
+                : (inDanger
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white">경고 ${nearestHaz.distM.toFixed(1)}m</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">안전</span>`);
+            row.innerHTML = `
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1 flex-wrap">
+                        ${rolePill}
+                        <span class="font-bold text-slate-900">${u.name}${isMe ? " (나)" : ""}</span>
+                        <span class="text-[10px] text-slate-500">${u.team}</span>
+                    </div>
+                    <div class="text-[10px] text-slate-500 mt-0.5">위치: ${floor.name} ${secName} · 누적 노출 ${p.dangerSec || 0}초</div>
+                </div>
+                ${statusPill}
+            `;
+            boardEl.appendChild(row);
+        });
+
+        // 내 핀 및 글로벌 배너 업데이트 (누구라도 위험 반경 진입 시 상단 경고 배너 노출)
+        if (closest && closest.distM <= uwbRadiusM) {
+            pin.classList.add("danger");
+            ring.classList.add("danger");
+            card.className = "rounded-xl border border-rose-300 bg-rose-50 p-3.5 space-y-2";
+            badge.className = "text-xs font-bold text-rose-700";
+            badge.textContent = `위험 노출 감지! ${closest.sectorId} 구역 (${closest.distM.toFixed(1)}m)`;
+            detail.textContent = `미조치 위험 [${closest.types.join(", ")}] 반경 내 체류 중 — 노출 시간이 자동 누적되고 있습니다.`;
+        } else {
+            card.className = "rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 space-y-2";
+            badge.className = "text-xs font-bold text-emerald-700";
+            badge.textContent = "내 위치: 안전 반경 내 이동 중";
+            detail.textContent = closest
+                ? `가장 가까운 미조치 위험(${closest.sectorId})까지 약 ${closest.distM.toFixed(1)}m 거리입니다.`
+                : "현재 층에 미조치 위험 구역이 없습니다.";
+        }
+
+        if (isAdmin() && activeAlarmsNow.length > 0) {
+            const first = activeAlarmsNow[0];
+            banner.classList.remove("hidden");
+            document.getElementById("uwbGlobalAlertTitle").textContent = activeAlarmsNow.length === 1
+                ? `UWB 위험 접근 경보 · ${first.user.name} (${floor.name} ${first.hazard.sectorId}, ${first.hazard.distM.toFixed(1)}m)`
+                : `UWB 위험 접근 경보 · 총 ${activeAlarmsNow.length}명 위험 반경 진입 (${first.user.name} 외 ${activeAlarmsNow.length - 1}명)`;
+            document.getElementById("uwbGlobalAlertDesc").textContent = `미조치 위험(${first.hazard.types.join(", ")}) 인근 접근 감지 — 즉시 우회 및 현장 확인이 필요합니다.`;
+        } else {
+            uwbLastAlertKey = "";
+            banner.classList.add("hidden");
+        }
+        renderUwbAlarmFeed();
+    }
+
+    function tickExposureAnalysis() {
+        if (currentTab !== "uwb" && !uwbPatrolTimer) return;
+        const { floor, centers, closest } = evaluateUwbState();
+        const me = getCurrentUser();
+        getUsers().forEach((u) => {
+            const p = uwbPersonnelPositions[u.id];
+            if (!p) return;
+            if (me && u.id === me.id && uwbSignalLost) return;
+            const near = centers.some((c) => Math.hypot((p.x - c.cx) * BUILDING_W, (p.y - c.cy) * BUILDING_H) <= uwbRadiusM);
+            if (near) p.dangerSec = (p.dangerSec || 0) + 1;
+        });
+
+        if (uwbSignalLost) {
+            exposureStats.lostSec += 1;
+        } else if (closest && closest.distM <= uwbRadiusM) {
+            exposureStats.dangerSec += 1;
+            const k = `${floor.id}-${closest.sectorId}`;
+            exposureStats.zoneSeconds[k] = (exposureStats.zoneSeconds[k] || 0) + 1;
+        } else {
+            exposureStats.safeSec += 1;
+        }
+        renderExposureStats();
+    }
+
+    function renderExposureStats() {
+        document.getElementById("expDangerSec").textContent = `${exposureStats.dangerSec}초`;
+        document.getElementById("expLostSec").textContent = `${exposureStats.lostSec}초`;
+        document.getElementById("expSafeSec").textContent = `${exposureStats.safeSec}초`;
+        const entries = Object.entries(exposureStats.zoneSeconds);
+        document.getElementById("expZoneLog").textContent = entries.length
+            ? "구역별 누적 노출: " + entries.map(([z, s]) => `${z} (${s}초)`).join(", ")
+            : "아직 위험 구역 노출 기록이 없습니다.";
+    }
+
+    function getActiveWorkers() {
+        const chron = [...getSiteEntries()].reverse();
+        const st = {};
+        chron.forEach((e) => { st[e.worker] = e.type === "입장"; });
+        return Object.keys(st).filter((w) => st[w]);
+    }
+
+    function renderQrMini() {
+        const user = getCurrentUser();
+        const workerLabel = `${user.name} (${user.team})`;
+        const admin = isAdmin();
+        document.getElementById("qrCurrentWorkerName").textContent = workerLabel;
+
+        const active = getActiveWorkers();
+        const isMeInside = active.includes(workerLabel);
+        const countBadge = document.getElementById("qrActiveCountBadge");
+        const activeSec = document.getElementById("activeWorkersSection");
+        const logsTitle = document.getElementById("recentQrLogsTitle");
+
+        if (admin) {
+            countBadge.textContent = `${active.length}명 체류 중`;
+            countBadge.className = "px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold";
+            activeSec.classList.remove("hidden");
+            logsTitle.textContent = "전체 출입·식권 이력 (관리자)";
+            const badges = document.getElementById("activeWorkersBadges");
+            badges.innerHTML = active.length
+                ? active.map((w) => `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">${w}</span>`).join("")
+                : `<span class="text-xs text-slate-400">체류 중인 작업자 없음</span>`;
+        } else {
+            countBadge.textContent = isMeInside ? "내 상태: 현장 입장 중" : "내 상태: 미입장";
+            countBadge.className = isMeInside
+                ? "px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold"
+                : "px-3 py-1 rounded-full bg-slate-200 text-slate-700 text-xs font-bold";
+            activeSec.classList.add("hidden");
+            logsTitle.textContent = "내 출입·식권 이력";
+        }
+
+        // 오늘 내 식권 상태 동기화
+        const myTicket = getSiteMeals().find((m) => m.worker === workerLabel && m.dayKey === todayKey());
+        const mealStatusEl = document.getElementById("mealStatus");
+        if (myTicket) {
+            mealStatusEl.textContent = `${workerLabel} · ${myTicket.used ? "오늘 식권 사용완료" : "오늘 식권 발급됨 (미사용)"}`;
+        } else {
+            mealStatusEl.textContent = "오늘 식권 미발급";
+        }
+
+        const scopedEntries = admin ? getSiteEntries() : getSiteEntries().filter((e) => e.worker === workerLabel);
+        const scopedMeals = admin ? getSiteMeals() : getSiteMeals().filter((m) => m.worker === workerLabel);
+
+        const recent = document.getElementById("recentQrLogs");
+        const combined = [
+            ...scopedEntries.slice(0, 4).map((e) => `[출입/${e.type}] ${admin ? e.worker + " · " : ""}${fmtDate(e.time)}`),
+            ...scopedMeals.slice(0, 4).map((m) => `[식권/${m.used ? "사용완료" : "미사용"}] ${admin ? m.worker + " · " : ""}${fmtDate(m.time)}`)
+        ].slice(0, 6);
+        recent.innerHTML = combined.length
+            ? combined.map((line) => `<div class="px-2 py-1 rounded bg-slate-50 border border-slate-200/70">${line}</div>`).join("")
+            : `<div class="text-slate-400">${admin ? "최근 출입·식권 기록이 없습니다." : "내 출입·식권 기록이 없습니다."}</div>`;
+    }
+
+    /* ============================================================
+       14. 모달 & CSV
+       ============================================================ */
+    function openSectorModal(floorId, sectorId) {
+        activeSectorModal = { floorId, sectorId };
+        const fObj = FLOORS.find((f) => f.id === floorId);
+        const matched = getSiteReports().filter((r) => r.floorId === floorId && r.sectorId === sectorId);
+        const openCnt = matched.filter((r) => r.status !== "완료").length;
+        document.getElementById("sectorModalTitle").textContent = `${fObj ? fObj.name : floorId} · ${sectorId} 구역`;
+        document.getElementById("sectorModalSub").textContent = `전체 ${matched.length}건 (미조치 ${openCnt}건)`;
+        const body = document.getElementById("sectorModalBody");
+        body.innerHTML = "";
+        if (matched.length === 0) {
+            body.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">등록된 신고가 없습니다.</div>`;
+        } else {
+            matched.forEach((r) => body.appendChild(buildReportCard(r)));
+        }
+        document.getElementById("sectorModal").classList.remove("hidden");
+    }
+
+    function closeSectorModal() {
+        activeSectorModal = null;
+        document.getElementById("sectorModal").classList.add("hidden");
+    }
+
+    function openResolveModal(id) {
+        const r = appState.reports.find((item) => item.id === id);
+        if (!r) return;
+        resolvingReportId = id;
+        resolveTempPhoto = null;
+        document.getElementById("resolveTargetInfo").textContent = `${r.floorName} ${r.sectorName} · ${r.hazardType}`;
+        document.getElementById("resolveMemoInput").value = "";
+        document.getElementById("resolvePhotoInput").value = "";
+        document.getElementById("resolvePhotoPreview").innerHTML = "";
+        document.getElementById("resolveModal").classList.remove("hidden");
+    }
+
+    function closeResolveModal() {
+        resolvingReportId = null;
+        resolveTempPhoto = null;
+        document.getElementById("resolveModal").classList.add("hidden");
+    }
+
+    function openImageModal(src) {
+        document.getElementById("imageModalImg").src = src;
+        document.getElementById("imageModal").classList.remove("hidden");
+    }
+
+    function exportCSV() {
+        const list = getSiteReports();
+        if (list.length === 0) { showToast("내보낼 데이터가 없습니다.", "amber"); return; }
+        const sVal = document.getElementById("startDate").value;
+        const eVal = document.getElementById("endDate").value;
+        const sD = sVal ? new Date(sVal + "T00:00:00") : null;
+        const eD = eVal ? new Date(eVal + "T23:59:59") : null;
+        const filtered = list.filter((r) => {
+            const d = new Date(r.date);
+            return (!sD || d >= sD) && (!eD || d <= eD);
+        });
+        if (filtered.length === 0) { showToast("선택 기간에 해당하는 신고가 없습니다.", "amber"); return; }
+        const q = (v) => `"${String(v || "").replace(/"/g, '""')}"`;
+        let csv = "siteId,floorId,floorName,sectorId,sectorName,locationCode,hazardType,priority,hazardDetail,date,imageCount,status,assignee,reporter,uwbRawSector,uwbConfidence,locationCorrected,correctionReason,uncertain\n";
+        filtered.forEach((r) => {
+            const m = r.locationMeta || {};
+            csv += [
+                r.siteId, r.floorId, q(r.floorName), r.sectorId, q(r.sectorName), r.locationCode,
+                q(r.hazardType), q(r.priority), q(r.hazardDetail), r.date, (r.images || []).length,
+                q(r.status), q(r.assignee), q(r.reporter), m.rawSector || "", m.confidence || "",
+                m.corrected ? "Y" : "N", q(m.reason || ""), m.uncertain ? "Y" : "N"
+            ].join(",") + "\n";
+        });
+        const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = `FieldSafetyHub_${appState.siteId}_${todayKey()}.csv`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`${filtered.length}건 CSV 다운로드 완료`, "emerald");
+    }
+
+    /* ============================================================
+       15. 전체 갱신 & 초기화
+       ============================================================ */
+    function refreshAll() {
+        renderFloorplanBgs();
+        renderHome();
+        renderSectorSelector();
+        updateReportLocationUI();
+        renderHeatmap();
+        renderActionsList();
+        renderUwbView();
+        renderExposureStats();
+        renderQrMini();
+    }
+
+    function initApp() {
+        loadState();
+        renderSiteSelect();
+
+        document.getElementById("siteSelect").addEventListener("change", (e) => {
+            appState.siteId = e.target.value;
+            selectedSectorId = null;
+            uwbSuggested = null;
+            document.getElementById("uwbSuggestionBox").classList.add("hidden");
+            saveState();
+            refreshAll();
+            showToast(`현장이 '${getCurrentSite().name}'(으)로 전환되었습니다.`, "blue");
+        });
+
+        // 새 현장 추가 모달
+        document.getElementById("btnAddSite").addEventListener("click", () => {
+            document.getElementById("newSiteNameInput").value = "";
+            document.getElementById("addSiteModal").classList.remove("hidden");
+        });
+        const closeAddSite = () => document.getElementById("addSiteModal").classList.add("hidden");
+        document.getElementById("btnCloseAddSite").addEventListener("click", closeAddSite);
+        document.getElementById("btnCancelAddSite").addEventListener("click", closeAddSite);
+        document.getElementById("btnConfirmAddSite").addEventListener("click", () => {
+            const name = document.getElementById("newSiteNameInput").value.trim();
+            if (!name) { showToast("현장명을 입력하세요.", "amber"); return; }
+            const newSite = { id: "SITE-" + Date.now().toString(36).toUpperCase(), name };
+            appState.sites.push(newSite);
+            appState.siteId = newSite.id;
+            selectedSectorId = null;
+            saveState();
+            renderSiteSelect();
+            refreshAll();
+            closeAddSite();
+            showToast(`새 현장 '${name}'이 추가되었습니다. 이제 전용 도면을 업로드해 보세요!`, "emerald");
+        });
+
+        // 프로필 드롭다운 (선택한 인원의 역할에 맞춰 작업자/관리자 모드 자동 연동)
+        const userSel = document.getElementById("userProfileSelect");
+        renderUserSelect();
+        userSel.addEventListener("change", (e) => {
+            const prevUserId = appState.userId;
+            const nextUserId = e.target.value;
+            const picked = getUsers().find((u) => u.id === nextUserId);
+            if (picked && picked.role === "admin" && !isAdmin()) {
+                openAdminPinModal(
+                    () => {
+                        appState.userId = nextUserId;
+                        saveState();
+                        setRole("admin");
+                    },
+                    () => {
+                        userSel.value = prevUserId;
+                    }
+                );
+                return;
+            }
+            appState.userId = nextUserId;
+            saveState();
+            if (picked && picked.role && picked.role !== appState.role) {
+                setRole(picked.role);
+            } else {
+                refreshAll();
+            }
+        });
+
+        // 인원 등록·관리 모달 이벤트
+        const openUserMgr = () => {
+            document.getElementById("newUserNameInput").value = "";
+            document.getElementById("newUserCustomTeamInput").value = "";
+            renderUserManagerList();
+            document.getElementById("userManagerModal").classList.remove("hidden");
+        };
+        const closeUserMgr = () => document.getElementById("userManagerModal").classList.add("hidden");
+        document.getElementById("btnManageUsers").addEventListener("click", openUserMgr);
+        document.getElementById("btnCloseUserMgr").addEventListener("click", closeUserMgr);
+        document.getElementById("btnCloseUserMgrBottom").addEventListener("click", closeUserMgr);
+        document.getElementById("userManagerModal").addEventListener("click", (e) => {
+            if (e.target.id === "userManagerModal") closeUserMgr();
+        });
+        document.getElementById("newUserTeamSelect").addEventListener("change", (e) => {
+            const wrap = document.getElementById("customTeamWrap");
+            if (e.target.value === "__CUSTOM__") wrap.classList.remove("hidden");
+            else wrap.classList.add("hidden");
+        });
+        document.getElementById("newUserRoleSelect").addEventListener("change", (e) => {
+            const teamSel = document.getElementById("newUserTeamSelect");
+            if (e.target.value === "admin" && teamSel.value === "철근팀") {
+                teamSel.value = "안전관리팀";
+            } else if (e.target.value === "worker" && teamSel.value === "안전관리팀") {
+                teamSel.value = "철근팀";
+            }
+        });
+        document.getElementById("btnConfirmAddUser").addEventListener("click", () => {
+            const name = document.getElementById("newUserNameInput").value.trim();
+            const role = document.getElementById("newUserRoleSelect").value;
+            const teamChoice = document.getElementById("newUserTeamSelect").value;
+            const team = teamChoice === "__CUSTOM__"
+                ? document.getElementById("newUserCustomTeamInput").value.trim()
+                : teamChoice;
+
+            if (!name) { showToast("등록할 인원의 이름을 입력하세요.", "amber"); return; }
+            if (!team) { showToast("소속 팀 이름을 입력하세요.", "amber"); return; }
+
+            const prefix = role === "admin" ? "M" : "W";
+            const newUser = { id: `${prefix}-${Date.now().toString(36).toUpperCase()}`, name, team, role };
+            appState.users.push(newUser);
+            saveState();
+            renderUserSelect();
+            renderUserManagerList();
+            refreshAll();
+            document.getElementById("newUserNameInput").value = "";
+            document.getElementById("newUserCustomTeamInput").value = "";
+            showToast(`[${role === "admin" ? "관리자" : "작업자"}] ${name} (${team}) 등록 완료`, "emerald");
+        });
+
+        // 역할 전환 (관리자 진입 시 4자리 PIN 확인)
+        document.getElementById("roleWorkerBtn").addEventListener("click", () => setRole("worker"));
+        document.getElementById("roleAdminBtn").addEventListener("click", () => {
+            if (isAdmin()) return;
+            openAdminPinModal(() => setRole("admin"));
+        });
+
+        // 관리자 PIN 모달 이벤트
+        document.getElementById("btnConfirmAdminPin").addEventListener("click", verifyAdminPin);
+        document.getElementById("btnCancelAdminPin").addEventListener("click", () => closeAdminPinModal(true));
+        document.getElementById("btnCloseAdminPin").addEventListener("click", () => closeAdminPinModal(true));
+        document.getElementById("adminPinModal").addEventListener("click", (e) => {
+            if (e.target.id === "adminPinModal") closeAdminPinModal(true);
+        });
+        document.getElementById("adminPinInput").addEventListener("keydown", (e) => {
+            if (e.key === "Enter") verifyAdminPin();
+        });
+
+        // 탭 전환
+        ["home", "report", "heatmap", "actions", "uwb"].forEach((t) => {
+            document.getElementById(`tab-${t}`).addEventListener("click", () => setTab(t));
+        });
+        document.getElementById("btnHomeQuickReport").addEventListener("click", () => setTab("report"));
+        document.getElementById("btnHomeQuickHeatmap").addEventListener("click", () => setTab("heatmap"));
+        document.getElementById("btnHomeGoActions").addEventListener("click", () => setTab("actions"));
+        function focusUwbLiveMap() {
+            setTab("uwb");
+            requestAnimationFrame(() => {
+                const stage = document.getElementById("uwbStage");
+                if (!stage) return;
+                stage.scrollIntoView({ behavior: "smooth", block: "center" });
+                stage.classList.add("ring-4", "ring-rose-500/70", "transition-shadow");
+                setTimeout(() => {
+                    stage.classList.remove("ring-4", "ring-rose-500/70");
+                }, 1600);
+            });
+        }
+        document.getElementById("btnGoUwbFromBanner").addEventListener("click", (e) => {
+            e.stopPropagation();
+            focusUwbLiveMap();
+        });
+        document.getElementById("uwbGlobalAlert").addEventListener("click", focusUwbLiveMap);
+        document.getElementById("btnSeedSiteData").addEventListener("click", () => {
+            appState = buildSeedState();
+            saveState();
+            renderSiteSelect();
+            renderUserSelect();
+            refreshAll();
+            showToast("가명 샘플 데이터로 초기화되었습니다.", "emerald");
+        });
+
+        // 도면·구역 설정 모달 열기 버튼들
+        ["btnHomeOpenPlanMgr", "btnOpenPlanMgrReport", "btnOpenPlanMgrHeat"].forEach((id) => {
+            document.getElementById(id).addEventListener("click", openPlanManagerModal);
+        });
+        document.getElementById("btnClosePlanMgr").addEventListener("click", closePlanManagerModal);
+        document.getElementById("btnCancelPlanMgr").addEventListener("click", closePlanManagerModal);
+
+        // 도면·구역 설정 모달 내부 컨트롤
+        document.getElementById("planMgrFileInput").addEventListener("change", async (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            planDraft.imageDataUrl = await compressImage(f, 1100, 0.78);
+            renderPlanEditorStage();
+            showToast("새 도면 이미지가 미리보기에 로드되었습니다.", "blue");
+            e.target.value = "";
+        });
+
+        document.getElementById("btnCopyPlanToAllFloors").addEventListener("click", () => {
+            FLOORS.forEach((f) => {
+                const clonedSectors = planDraft.sectors.map((s, idx) => ({
+                    ...s,
+                    id: `${f.prefix}-${idx + 1}`
+                }));
+                setFloorConfig(appState.siteId, f.id, planDraft.imageDataUrl, clonedSectors, planDraft.isCustomLayout);
+            });
+            saveState();
+            refreshAll();
+            showToast(`'${getCurrentSite().name}'의 모든 층(1~6층)에 현재 도면과 구역이 적용되었습니다.`, "emerald");
+        });
+
+        document.getElementById("btnRestoreDefaultPlan").addEventListener("click", () => {
+            const floor = FLOORS[selectedFloorIndex];
+            planDraft.imageDataUrl = null;
+            planDraft.sectors = buildDefaultLayoutForFloor(floor);
+            planDraft.isCustomLayout = false;
+            renderPlanEditorStage();
+            showToast("기본 도면과 34섹터로 복원되었습니다.", "slate");
+        });
+
+        document.getElementById("btnPresetDefault34").addEventListener("click", () => {
+            const floor = FLOORS[selectedFloorIndex];
+            planDraft.sectors = buildDefaultLayoutForFloor(floor);
+            planDraft.isCustomLayout = false;
+            renderPlanEditorStage();
+        });
+
+        document.getElementById("btnApplyGridPreset").addEventListener("click", () => {
+            const floor = FLOORS[selectedFloorIndex];
+            const cols = parseInt(document.getElementById("gridColsSelect").value, 10);
+            const rows = parseInt(document.getElementById("gridRowsSelect").value, 10);
+            planDraft.sectors = buildGridLayoutForFloor(floor, cols, rows);
+            planDraft.isCustomLayout = true;
+            renderPlanEditorStage();
+            showToast(`${cols}×${rows} (${cols * rows}개) 격자 구역이 생성되었습니다.`, "blue");
+        });
+
+        document.getElementById("btnToggleDrawMode").addEventListener("click", () => {
+            isDrawMode = !isDrawMode;
+            updateDrawModeUI();
+        });
+
+        document.getElementById("btnClearAllSectors").addEventListener("click", () => {
+            planDraft.sectors = [];
+            planDraft.isCustomLayout = true;
+            renderPlanEditorStage();
+            showToast("구역이 모두 비워졌습니다. 격자 생성 또는 직접 그리기로 추가하세요.", "slate");
+        });
+
+        // 직접 구역 그리기 포인터 이벤트
+        const editorStage = document.getElementById("planEditorStage");
+        const previewBox = document.getElementById("drawPreviewBox");
+        editorStage.addEventListener("pointerdown", (e) => {
+            if (!isDrawMode) return;
+            const rect = editorStage.getBoundingClientRect();
+            drawStart = {
+                x: Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)),
+                y: Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height))
+            };
+            previewBox.style.left = (drawStart.x * 100) + "%";
+            previewBox.style.top = (drawStart.y * 100) + "%";
+            previewBox.style.width = "0%";
+            previewBox.style.height = "0%";
+            previewBox.classList.remove("hidden");
+        });
+        editorStage.addEventListener("pointermove", (e) => {
+            if (!isDrawMode || !drawStart) return;
+            const rect = editorStage.getBoundingClientRect();
+            const curX = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+            const curY = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+            const x = Math.min(drawStart.x, curX);
+            const y = Math.min(drawStart.y, curY);
+            const w = Math.abs(curX - drawStart.x);
+            const h = Math.abs(curY - drawStart.y);
+            previewBox.style.left = (x * 100) + "%";
+            previewBox.style.top = (y * 100) + "%";
+            previewBox.style.width = (w * 100) + "%";
+            previewBox.style.height = (h * 100) + "%";
+        });
+        editorStage.addEventListener("pointerup", (e) => {
+            if (!isDrawMode || !drawStart) return;
+            const rect = editorStage.getBoundingClientRect();
+            const curX = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+            const curY = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+            const x = Math.min(drawStart.x, curX);
+            const y = Math.min(drawStart.y, curY);
+            const w = Math.abs(curX - drawStart.x);
+            const h = Math.abs(curY - drawStart.y);
+            drawStart = null;
+            previewBox.classList.add("hidden");
+
+            if (w >= 0.025 && h >= 0.025) {
+                const newId = getNextSectorIdForDraft();
+                planDraft.sectors.push({
+                    id: newId,
+                    x: Number(x.toFixed(4)),
+                    y: Number(y.toFixed(4)),
+                    w: Number(w.toFixed(4)),
+                    h: Number(h.toFixed(4))
+                });
+                planDraft.isCustomLayout = true;
+                renderPlanEditorStage();
+            }
+        });
+
+        document.getElementById("btnSavePlanMgr").addEventListener("click", () => {
+            const floor = FLOORS[selectedFloorIndex];
+            if (planDraft.sectors.length === 0) {
+                showToast("최소 1개 이상의 구역(섹터)을 추가해 주세요.", "amber");
+                return;
+            }
+            setFloorConfig(appState.siteId, floor.id, planDraft.imageDataUrl, planDraft.sectors, planDraft.isCustomLayout);
+            selectedSectorId = null;
+            saveState();
+            refreshAll();
+            closePlanManagerModal();
+            showToast(`${getCurrentSite().name} · ${floor.name} 도면 및 ${planDraft.sectors.length}개 구역이 저장되었습니다.`, "emerald");
+        });
+
+        // 층 드롭다운 3종
+        ["floorSelect", "heatFloorSelect", "uwbFloorSelect"].forEach((id) => {
+            const sel = document.getElementById(id);
+            FLOORS.forEach((f, idx) => {
+                const opt = document.createElement("option");
+                opt.value = String(idx); opt.textContent = f.name;
+                sel.appendChild(opt);
+            });
+            sel.value = String(selectedFloorIndex);
+            sel.addEventListener("change", (e) => {
+                selectedSectorId = null;
+                syncFloor(parseInt(e.target.value, 10));
+            });
+        });
+
+        // 위험 유형 드롭다운
+        const hSel = document.getElementById("hazardSelect");
+        HAZARD_TYPES.forEach((h) => {
+            const opt = document.createElement("option");
+            opt.value = h.id; opt.textContent = h.label;
+            hSel.appendChild(opt);
+        });
+
+        // UWB 자동 측위 제안
+        document.getElementById("btnSimulateUwbFix").addEventListener("click", () => {
+            const floor = FLOORS[selectedFloorIndex];
+            const cfg = getFloorConfig(appState.siteId, floor.id);
+            if (cfg.sectors.length === 0) return;
+            const sec = cfg.sectors[Math.floor(Math.random() * cfg.sectors.length)].id;
+            const conf = Math.floor(62 + Math.random() * 34);
+            uwbSuggested = { floorId: floor.id, sectorId: sec, confidence: conf };
+            selectedSectorId = sec;
+            document.getElementById("uwbSuggestionBox").classList.remove("hidden");
+            document.getElementById("uwbSuggestionTitle").textContent = `UWB 최초 측위값: ${floor.name} ${sec} (신뢰도 ${conf}%)`;
+            updateReportLocationUI();
+            renderSectorSelector();
+            showToast(`UWB 자동 측위 제안: ${floor.name} ${sec} (신뢰도 ${conf}%)`, "blue");
+        });
+        document.getElementById("btnClearUwbSuggestion").addEventListener("click", () => {
+            uwbSuggested = null;
+            document.getElementById("uwbSuggestionBox").classList.add("hidden");
+            updateReportLocationUI();
+            renderSectorSelector();
+        });
+
+        // 빠른 도면 업로드 (현재 현장·층에만 즉시 반영)
+        document.getElementById("customPlanInput").addEventListener("change", async (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            const floor = FLOORS[selectedFloorIndex];
+            const curCfg = getFloorConfig(appState.siteId, floor.id);
+            const imgData = await compressImage(f, 1100, 0.78);
+            setFloorConfig(appState.siteId, floor.id, imgData, curCfg.sectors, curCfg.isCustomLayout);
+            saveState();
+            refreshAll();
+            showToast(`${getCurrentSite().name} ${floor.name} 도면이 변경되었습니다. 구역 조정이 필요하면 '도면·구역 설정'을 누르세요.`, "emerald");
+            e.target.value = "";
+        });
+
+        // 현장 사진 첨부
+        const fileInput = document.getElementById("fileInput");
+        document.getElementById("btnAlbum").addEventListener("click", () => { fileInput.removeAttribute("capture"); fileInput.click(); });
+        document.getElementById("btnCamera").addEventListener("click", () => { fileInput.setAttribute("capture", "environment"); fileInput.click(); });
+        fileInput.addEventListener("change", async (e) => {
+            for (const f of Array.from(e.target.files || [])) {
+                if (f.type.startsWith("image/")) selectedImages.push(await compressImage(f, 720));
+            }
+            renderSelectedThumbs();
+            fileInput.value = "";
+        });
+
+        // 신고 등록
+        document.getElementById("btnRegister").addEventListener("click", () => {
+            if (!selectedSectorId) return;
+            const floor = FLOORS[selectedFloorIndex];
+            const user = getCurrentUser();
+            const isCorrected = Boolean(uwbSuggested && (uwbSuggested.floorId !== floor.id || uwbSuggested.sectorId !== selectedSectorId));
+            const uncertain = isCorrected ? document.getElementById("chkLocationUncertain").checked : Boolean(uwbSuggested && uwbSuggested.confidence < 75);
+
+            const rec = {
+                id: genId(),
+                siteId: appState.siteId,
+                floorId: floor.id,
+                floorName: floor.name,
+                sectorId: selectedSectorId,
+                sectorName: `${selectedSectorId} 구역`,
+                locationCode: `${floor.id}-${selectedSectorId}`,
+                hazardType: document.getElementById("hazardSelect").value,
+                priority: document.getElementById("prioritySelect").value,
+                hazardDetail: document.getElementById("hazardDetail").value.trim(),
+                reporter: `${user.name} (${user.team})`,
+                assignee: "미지정",
+                status: "접수",
+                date: new Date().toISOString(),
+                resolvedAt: null,
+                resolveMemo: "",
+                resolvePhoto: null,
+                workerVerified: false,
+                images: [...selectedImages],
+                locationMeta: uwbSuggested ? {
+                    rawSector: uwbSuggested.sectorId,
+                    confidence: uwbSuggested.confidence,
+                    corrected: isCorrected,
+                    reason: isCorrected ? document.getElementById("correctionReasonSelect").value : "",
+                    uncertain
+                } : null,
+                history: [{ status: "접수", at: new Date().toISOString(), by: `${user.name} (${user.team})` }]
+            };
+
+            appState.reports.unshift(rec);
+            saveState();
+            selectedSectorId = null;
+            selectedImages = [];
+            uwbSuggested = null;
+            document.getElementById("uwbSuggestionBox").classList.add("hidden");
+            document.getElementById("hazardDetail").value = "";
+            renderSelectedThumbs();
+            refreshAll();
+            showToast(`${rec.locationCode} 신고가 접수되었습니다.`, "blue");
+        });
+
+        // 히트맵 토글 & CSV
+        document.getElementById("toggleUnresolvedOnly").addEventListener("change", (e) => { unresolvedOnly = e.target.checked; renderHeatmap(); });
+        document.getElementById("toggleExcludeUncertain").addEventListener("change", (e) => { excludeUncertain = e.target.checked; renderHeatmap(); });
+        document.getElementById("btnCSVExport").addEventListener("click", exportCSV);
+
+        // 조치관리 필터
+        document.querySelectorAll(".action-filter-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                actionStatusFilter = btn.dataset.status;
+                document.querySelectorAll(".action-filter-btn").forEach((b) => {
+                    b.className = b.dataset.status === actionStatusFilter
+                        ? "action-filter-btn px-2.5 py-1 rounded-full text-xs font-bold bg-slate-900 text-white"
+                        : "action-filter-btn px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600";
+                });
+                renderActionsList();
+            });
+        });
+
+        // 모달 닫기
+        document.getElementById("btnCloseSectorModal").addEventListener("click", closeSectorModal);
+        document.getElementById("btnCloseSectorModalBottom").addEventListener("click", closeSectorModal);
+        document.getElementById("sectorModal").addEventListener("click", (e) => { if (e.target.id === "sectorModal") closeSectorModal(); });
+        document.getElementById("btnQuickReportSector").addEventListener("click", () => {
+            if (!activeSectorModal) return;
+            const idx = FLOORS.findIndex((f) => f.id === activeSectorModal.floorId);
+            if (idx >= 0) syncFloor(idx);
+            selectedSectorId = activeSectorModal.sectorId;
+            closeSectorModal();
+            setTab("report");
+        });
+
+        document.getElementById("btnCloseResolveModal").addEventListener("click", closeResolveModal);
+        document.getElementById("btnCancelResolve").addEventListener("click", closeResolveModal);
+        document.getElementById("resolvePhotoInput").addEventListener("change", async (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            resolveTempPhoto = await compressImage(f, 720);
+            document.getElementById("resolvePhotoPreview").innerHTML = `<img src="${resolveTempPhoto}" alt="조치후" class="w-20 h-20 object-cover rounded-lg border border-slate-200">`;
+        });
+        document.getElementById("btnConfirmResolve").addEventListener("click", () => {
+            if (!resolvingReportId) return;
+            advanceStatus(resolvingReportId, "완료", document.getElementById("resolveMemoInput").value.trim(), resolveTempPhoto);
+            closeResolveModal();
+        });
+
+        document.getElementById("imageModalClose").addEventListener("click", () => document.getElementById("imageModal").classList.add("hidden"));
+        document.getElementById("imageModal").addEventListener("click", (e) => { if (e.target.id === "imageModal") document.getElementById("imageModal").classList.add("hidden"); });
+
+        // UWB 시뮬레이터 이벤트
+        document.getElementById("uwbRadiusSlider").addEventListener("input", (e) => {
+            uwbRadiusM = parseFloat(e.target.value);
+            document.getElementById("uwbRadiusLabel").textContent = `${uwbRadiusM.toFixed(1)}m`;
+            renderUwbView();
+        });
+        document.getElementById("btnUwbAutoPatrol").addEventListener("click", (e) => {
+            if (uwbPatrolTimer) {
+                clearInterval(uwbPatrolTimer); uwbPatrolTimer = null;
+                e.target.textContent = "자동 순찰";
+                e.target.className = "px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700";
+                return;
+            }
+            e.target.textContent = "순찰 중지";
+            e.target.className = "px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700";
+            uwbPatrolTimer = setInterval(() => {
+                uwbPatrolIdx = (uwbPatrolIdx + 1) % uwbPatrolPath.length;
+                uwbPos = { ...uwbPatrolPath[uwbPatrolIdx] };
+                const me = getCurrentUser();
+                getUsers().forEach((u) => {
+                    const p = uwbPersonnelPositions[u.id];
+                    if (!p) return;
+                    if (me && u.id === me.id) {
+                        p.x = uwbPos.x; p.y = uwbPos.y;
+                    } else {
+                        p.x += p.vx + (Math.random() - 0.5) * 0.03;
+                        p.y += p.vy + (Math.random() - 0.5) * 0.03;
+                        if (p.x < 0.06 || p.x > 0.94) { p.vx *= -1; p.x = Math.min(0.94, Math.max(0.06, p.x)); }
+                        if (p.y < 0.10 || p.y > 0.90) { p.vy *= -1; p.y = Math.min(0.90, Math.max(0.10, p.y)); }
+                    }
+                });
+                renderUwbView();
+            }, 1200);
+        });
+        document.getElementById("btnToggleSignalLost").addEventListener("click", (e) => {
+            uwbSignalLost = !uwbSignalLost;
+            e.target.textContent = uwbSignalLost ? "신호 복구" : "신호 끊김 테스트";
+            e.target.className = uwbSignalLost
+                ? "px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold"
+                : "px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100";
+            renderUwbView();
+        });
+        document.getElementById("btnUwbSoundToggle").addEventListener("click", (e) => {
+            uwbSoundEnabled = !uwbSoundEnabled;
+            e.target.textContent = uwbSoundEnabled ? "음향 ON" : "음향 OFF";
+        });
+        document.getElementById("uwbStage").addEventListener("click", (e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            uwbPos = {
+                x: Math.min(0.98, Math.max(0.02, (e.clientX - rect.left) / rect.width)),
+                y: Math.min(0.96, Math.max(0.04, (e.clientY - rect.top) / rect.height))
+            };
+            renderUwbView();
+        });
+        document.getElementById("btnReportFromUwb").addEventListener("click", () => {
+            const floor = FLOORS[selectedFloorIndex];
+            const cfg = getFloorConfig(appState.siteId, floor.id);
+            const sec = findSectorAt(uwbPos.x, uwbPos.y, cfg.sectors);
+            uwbSuggested = { floorId: floor.id, sectorId: sec, confidence: uwbSignalLost ? 45 : 91 };
+            selectedSectorId = sec;
+            document.getElementById("uwbSuggestionBox").classList.remove("hidden");
+            document.getElementById("uwbSuggestionTitle").textContent = `UWB 최초 측위값: ${floor.name} ${sec} (신뢰도 ${uwbSuggested.confidence}%)`;
+            setTab("report");
+            showToast(`UWB 위치 연동 완료: ${floor.name} ${sec}`, "blue");
+        });
+        document.getElementById("btnResetExposure").addEventListener("click", () => {
+            exposureStats = { dangerSec: 0, lostSec: 0, safeSec: 0, zoneSeconds: {} };
+            Object.values(uwbPersonnelPositions).forEach((p) => { p.dangerSec = 0; });
+            renderExposureStats();
+            renderUwbView();
+            showToast("노출 누적 기록이 초기화되었습니다.", "slate");
+        });
+        document.getElementById("btnClearUwbAlarms").addEventListener("click", () => {
+            uwbAlarmLog = [];
+            renderUwbAlarmFeed();
+            showToast("경보 알람 기록을 비웠습니다.", "slate");
+        });
+
+        // QR 출입·식권
+        function doEntry(type) {
+            const user = getCurrentUser();
+            const worker = `${user.name} (${user.team})`;
+            const inside = getActiveWorkers().includes(worker);
+            if (type === "입장" && inside) { showToast(`${worker}님은 이미 입장 상태입니다.`, "amber"); return; }
+            if (type === "퇴장" && !inside) { showToast(`${worker}님의 입장 기록이 없습니다.`, "amber"); return; }
+            appState.entryLogs.unshift({ id: genId(), siteId: appState.siteId, worker, time: new Date().toISOString(), type });
+            saveState(); renderQrMini();
+            showToast(`${worker} ${type} 처리 완료`, type === "입장" ? "emerald" : "slate");
+        }
+        document.getElementById("btnMockEntryIn").addEventListener("click", () => doEntry("입장"));
+        document.getElementById("btnMockEntryOut").addEventListener("click", () => doEntry("퇴장"));
+
+        document.getElementById("btnMealQR").addEventListener("click", () => {
+            const user = getCurrentUser();
+            const worker = `${user.name} (${user.team})`;
+            const day = todayKey();
+            const exists = getSiteMeals().find((m) => m.worker === worker && m.dayKey === day);
+            if (exists) { showToast(`오늘 식권이 이미 발급되었습니다 (${exists.used ? "사용완료" : "미사용"}).`, "amber"); return; }
+            const token = `MEAL-${day.replace(/-/g, "")}-${Math.floor(1000 + Math.random() * 9000)}`;
+            const box = document.getElementById("mealQrBox");
+            box.innerHTML = "";
+            new QRCode(box, { text: token, width: 100, height: 100 });
+            appState.mealLogs.unshift({ id: genId(), siteId: appState.siteId, worker, dayKey: day, time: new Date().toISOString(), token, used: false });
+            saveState(); renderQrMini();
+            document.getElementById("mealStatus").textContent = `${worker} 식권 발급 (미사용)`;
+            showToast("오늘 모바일 식권이 발급되었습니다.", "blue");
+        });
+
+        document.getElementById("btnUseMealQR").addEventListener("click", () => {
+            const user = getCurrentUser();
+            const worker = `${user.name} (${user.team})`;
+            const ticket = getSiteMeals().find((m) => m.worker === worker && m.dayKey === todayKey());
+            if (!ticket) { showToast("오늘 발급된 식권이 없습니다.", "amber"); return; }
+            if (ticket.used) { showToast("이미 사용 완료된 식권입니다! 중복 사용 차단.", "rose"); return; }
+            ticket.used = true;
+            saveState(); renderQrMini();
+            document.getElementById("mealStatus").textContent = `${worker} 식권 사용완료`;
+            showToast("식권 사용이 정상 처리되었습니다.", "emerald");
+        });
+
+        if (uwbExposureTimer) clearInterval(uwbExposureTimer);
+        uwbExposureTimer = setInterval(tickExposureAnalysis, 1000);
+
+        renderHeatmapChips();
+        setRole(ADMIN_PIN_ENABLED ? "worker" : (appState.role || "worker"), true);
+    }
+
+    window.addEventListener("pointerdown", () => { hasUserInteracted = true; }, { once: true });
+    window.addEventListener("keydown", () => { hasUserInteracted = true; }, { once: true });
+    window.addEventListener("DOMContentLoaded", initApp);
+    if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+            navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+    }
+</script>
+</body>
+</html>
