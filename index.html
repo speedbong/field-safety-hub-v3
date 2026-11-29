@@ -316,7 +316,7 @@
             <div class="flex flex-wrap gap-2">
                 <button type="button" id="btnHomeQuickReport" class="px-4 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 text-white text-xs font-bold shadow-sm">위험 신고 등록</button>
                 <button type="button" id="btnHomeQuickHeatmap" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20">관리자 히트맵</button>
-                <button type="button" id="btnHomeOpenPlanMgr" class="px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-xs font-bold border border-amber-400/30">도면·구역 설정</button>
+                <button type="button" id="btnHomeOpenPlanMgr" class="px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-xs font-bold border border-amber-400/30">도면·층·구역 설정</button>
                 <button type="button" id="btnSeedSiteData" class="px-3.5 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-xs font-bold border border-emerald-400/30">샘플 데이터 초기화</button>
             </div>
         </div>
@@ -425,11 +425,7 @@
                 <div class="flex flex-wrap gap-1.5">
                     <button type="button" id="btnScanZoneQR" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 shadow-xs">구역 QR 스캔</button>
                     <button type="button" id="btnSimulateUwbFix" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 shadow-xs">UWB 자동 측위 불러오기</button>
-                    <button type="button" id="btnOpenPlanMgrReport" class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-300 text-xs font-bold hover:bg-amber-100">이 층 도면·구역 설정</button>
-                    <label id="btnQuickUploadPlanWrap" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold hover:bg-slate-200 cursor-pointer">
-                        빠른 도면 업로드
-                        <input type="file" id="customPlanInput" accept="image/*" class="hidden">
-                    </label>
+
                 </div>
             </div>
 
@@ -538,7 +534,7 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <select id="heatFloorSelect" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold"></select>
-                    <button type="button" id="btnOpenPlanMgrHeat" class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-300 text-xs font-bold hover:bg-amber-100">도면·구역 편집</button>
+                    <button type="button" id="btnOpenPlanMgrHeat" class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-300 text-xs font-bold hover:bg-amber-100">도면·층·구역 편집</button>
                     <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">
                         <input type="checkbox" id="toggleUnresolvedOnly" checked class="rounded text-blue-600">
                         미조치만
@@ -768,6 +764,22 @@
         </div>
 
         <div class="p-4 overflow-y-auto space-y-4 flex-1">
+            <!-- 0단계: 현장 층수 관리 (층 추가·삭제 및 편집할 층 선택) -->
+            <div class="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-slate-800">층수 관리</span>
+                        <select id="planMgrFloorSelect" class="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-900"></select>
+                        <span id="planMgrFloorTotalBadge" class="text-[11px] font-semibold text-slate-500">총 6개 층</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" id="btnAddUpperFloor" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">+ 위층 추가</button>
+                        <button type="button" id="btnAddBasementFloor" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold hover:bg-slate-200">+ 지하층 추가</button>
+                        <button type="button" id="btnRemoveCurrentFloor" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-100">현재 층 삭제</button>
+                    </div>
+                </div>
+            </div>
+
             <!-- 1단계: 도면 이미지 업로드 & 적용 범위 -->
             <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -791,6 +803,23 @@
                     <span id="planMgrSectorCount" class="text-xs font-bold text-blue-700">현재 34개 구역</span>
                 </div>
 
+                <!-- 자동 도면 분석(벽체 인식) 툴바 -->
+                <div class="rounded-lg border border-blue-200 bg-blue-50/80 p-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="btnAutoDetectRooms" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 shadow-xs">도면 자동 구역 인식</button>
+                        <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-900">
+                            벽체 감도
+                            <input type="range" id="autoDetectSensitivity" min="1" max="5" step="1" value="3" class="w-16 accent-blue-600">
+                            <span id="autoDetectSensVal" class="font-bold">3</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-900 cursor-pointer">
+                            <input type="checkbox" id="chkSplitLargeRooms" checked class="rounded text-blue-600">
+                            큰 공간 자동 분할
+                        </label>
+                    </div>
+                    <span class="text-[10px] text-blue-700">도면 업로드 시 벽체를 분석해 방·공간 구역을 자동 생성합니다</span>
+                </div>
+
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" id="btnPresetDefault34" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold hover:bg-slate-100">기존 34섹터 복원</button>
                     <div class="inline-flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-2 py-1">
@@ -810,11 +839,12 @@
                         </select>
                         <button type="button" id="btnApplyGridPreset" class="ml-1 px-2 py-0.5 rounded bg-slate-900 text-white text-[11px] font-bold hover:bg-slate-700">격자 자동생성</button>
                     </div>
+                    <button type="button" id="btnToggleWandMode" class="px-3 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-bold hover:bg-purple-700">원탭 방 추가(마법봉): OFF</button>
                     <button type="button" id="btnToggleDrawMode" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">직접 구역 그리기: OFF</button>
                     <button type="button" id="btnClearAllSectors" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold hover:bg-rose-100">구역 비우기</button>
                 </div>
 
-                <p id="drawModeHint" class="text-[11px] text-slate-500">격자 자동생성을 쓰거나, <strong>직접 구역 그리기</strong>를 켠 뒤 아래 도면 위를 드래그해 원하는 구역 박스를 추가하세요. (기존 구역 클릭 시 삭제)</p>
+                <p id="drawModeHint" class="text-[11px] text-slate-500">자동 인식에서 빠진 방(욕실·발코니 등)은 <strong>원탭 방 추가(마법봉)</strong>를 켜고 방 안을 한 번만 터치하면 4면 벽체에 맞춰 자동 생성됩니다. (기존 구역 클릭 시 삭제)</p>
 
                 <!-- 실시간 도면 편집 스테이지 -->
                 <div id="planEditorStage" class="floorplan-stage">
@@ -847,7 +877,17 @@
                 <label for="newSiteNameInput" class="block text-xs font-semibold text-slate-600 mb-1">현장명</label>
                 <input type="text" id="newSiteNameInput" placeholder="예: 영종 물류센터 신축공사" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
             </div>
-            <p class="text-[11px] text-slate-500">현장을 추가한 뒤 상단 '도면·구역 설정'에서 해당 건물 전용 평면도를 업로드할 수 있습니다.</p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label for="newSiteFloorsInput" class="block text-xs font-semibold text-slate-600 mb-1">지상 층수 (1~25층)</label>
+                    <input type="number" id="newSiteFloorsInput" min="1" max="25" value="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">
+                </div>
+                <div>
+                    <label for="newSiteBasementsInput" class="block text-xs font-semibold text-slate-600 mb-1">지하 층수 (0~5층)</label>
+                    <input type="number" id="newSiteBasementsInput" min="0" max="5" value="0" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">
+                </div>
+            </div>
+            <p class="text-[11px] text-slate-500">1층부터 시작해 나중에 히트맵 화면의 '도면·층·구역 설정'에서 언제든 층수를 늘리거나 줄일 수 있습니다.</p>
         </div>
         <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
             <button type="button" id="btnCancelAddSite" class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">취소</button>
@@ -1087,7 +1127,7 @@
         { id: "M-202", name: "박지훈", team: "현장공무팀", role: "admin" }
     ];
 
-    const FLOORS = [
+    const DEFAULT_FLOORS = [
         { id: "1F", name: "1층", prefix: "A" },
         { id: "2F", name: "2층", prefix: "B" },
         { id: "3F", name: "3층", prefix: "C" },
@@ -1095,6 +1135,70 @@
         { id: "5F", name: "5층", prefix: "E" },
         { id: "6F", name: "6층", prefix: "G" }
     ];
+
+    function makeGroundFloorObj(num) {
+        const legacy = { 1: "A", 2: "B", 3: "C", 4: "D", 5: "E", 6: "G" };
+        const prefix = legacy[num] || (num <= 26 ? String.fromCharCode(64 + num) : `F${num}`);
+        return { id: `${num}F`, name: `${num}층`, prefix };
+    }
+
+    function makeBasementFloorObj(num) {
+        return { id: `B${num}`, name: `지하 ${num}층`, prefix: `B${num}` };
+    }
+
+    function buildFloorList(groundCount, basementCount = 0) {
+        const list = [];
+        for (let b = basementCount; b >= 1; b--) list.push(makeBasementFloorObj(b));
+        for (let g = 1; g <= Math.max(1, groundCount); g++) list.push(makeGroundFloorObj(g));
+        return list;
+    }
+
+    function getSiteFloors(siteId = appState.siteId) {
+        const metaKey = `__FLOORS__${siteId}`;
+        const meta = appState.floorConfigs && appState.floorConfigs[metaKey];
+        if (meta && Array.isArray(meta.sectors) && meta.sectors.length > 0) {
+            return meta.sectors;
+        }
+        return DEFAULT_FLOORS.map((f) => ({ ...f }));
+    }
+
+    function setSiteFloors(siteId, floorsArr) {
+        if (!appState.floorConfigs) appState.floorConfigs = {};
+        appState.floorConfigs[`__FLOORS__${siteId}`] = {
+            imageDataUrl: null,
+            sectors: floorsArr,
+            isCustomLayout: true
+        };
+    }
+
+    function getCurrentFloor() {
+        const list = getSiteFloors();
+        if (selectedFloorIndex < 0 || selectedFloorIndex >= list.length) {
+            selectedFloorIndex = list.length - 1;
+        }
+        return list[selectedFloorIndex] || list[0];
+    }
+
+    function renderAllFloorSelects() {
+        const list = getSiteFloors();
+        if (selectedFloorIndex < 0 || selectedFloorIndex >= list.length) {
+            selectedFloorIndex = list.length - 1;
+        }
+        ["floorSelect", "heatFloorSelect", "uwbFloorSelect", "planMgrFloorSelect"].forEach((id) => {
+            const sel = document.getElementById(id);
+            if (!sel) return;
+            sel.innerHTML = "";
+            list.forEach((f, idx) => {
+                const opt = document.createElement("option");
+                opt.value = String(idx);
+                opt.textContent = f.name;
+                sel.appendChild(opt);
+            });
+            sel.value = String(selectedFloorIndex);
+        });
+        const totalBadge = document.getElementById("planMgrFloorTotalBadge");
+        if (totalBadge) totalBadge.textContent = `총 ${list.length}개 층`;
+    }
 
     const HAZARD_TYPES = [
         { id: "단차",       label: "단차" },
@@ -1174,6 +1278,310 @@
     }
 
     /* ============================================================
+       1-B. 브라우저 내장 도면 자동 구역(방) 인식 엔진 (Canvas 2D)
+       - 얇은 치수선·보조선은 밀도 필터로 제거하고 두꺼운 벽체만 추출
+       - 모폴로지 닫힘(팽창→침식)으로 문 개구부를 닫고 외곽 여백 제거
+       - 내부 폐쇄 공간(방·거실·복도 등)을 자동 탐지해 구역 좌표 생성
+       ============================================================ */
+    function autoDetectRoomsFromImage(imageSrc, floor, sensitivity = 3, splitLarge = true) {
+        return new Promise((resolve) => {
+            if (!imageSrc) {
+                resolve({ sectors: [], fallback: true });
+                return;
+            }
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.onload = () => {
+                try {
+                    const W = 300;
+                    const H = Math.max(160, Math.min(340, Math.round((img.height / Math.max(1, img.width)) * W)));
+                    const canvas = document.createElement("canvas");
+                    canvas.width = W;
+                    canvas.height = H;
+                    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+                    ctx.fillStyle = "#ffffff";
+                    ctx.fillRect(0, 0, W, H);
+                    ctx.drawImage(img, 0, 0, W, H);
+
+                    const data = ctx.getImageData(0, 0, W, H).data;
+                    const total = W * H;
+
+                    // 1) 채도(sat < 34) 기반 이중 임계치:
+                    //    - solid: 진한 구조 벽체 (유색 마루 바닥 & 옅은 회색 타일 점 무시)
+                    //    - faint: 얇은 창틀·유리 칸막이 직선(1D 직선 길이 >= 11px일 때만 벽으로 인정)
+                    const solidLum = 155 + (sensitivity - 3) * 12;
+                    const lineLum  = 218 + (sensitivity - 3) * 6;
+                    const minLine  = 11;
+
+                    const solid = new Uint8Array(total);
+                    const faint = new Uint8Array(total);
+                    for (let i = 0; i < total; i++) {
+                        const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
+                        const sat = Math.max(r, g, b) - Math.min(r, g, b);
+                        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                        if (sat < 34) {
+                            if (lum < solidLum) solid[i] = 1;
+                            if (lum < lineLum)  faint[i] = 1;
+                        }
+                    }
+
+                    const wall = new Uint8Array(total);
+                    // 2) 진한 벽체 추출 (3x3 밀도 >= 4로 방 내부 텍스트 제거) + 건물 외곽 바운딩박스 계산
+                    let bMinX = W, bMaxX = 0, bMinY = H, bMaxY = 0;
+                    for (let y = 1; y < H - 1; y++) {
+                        for (let x = 1; x < W - 1; x++) {
+                            const idx = y * W + x;
+                            if (!solid[idx]) continue;
+                            const c = solid[idx - W - 1] + solid[idx - W] + solid[idx - W + 1]
+                                    + solid[idx - 1]     + solid[idx]     + solid[idx + 1]
+                                    + solid[idx + W - 1] + solid[idx + W] + solid[idx + W + 1];
+                            if (c >= 4) {
+                                wall[idx] = 1;
+                                if (x < bMinX) bMinX = x; if (x > bMaxX) bMaxX = x;
+                                if (y < bMinY) bMinY = y; if (y > bMaxY) bMaxY = y;
+                            }
+                        }
+                    }
+                    if (bMinX >= bMaxX || bMinY >= bMaxY) {
+                        bMinX = 0; bMaxX = W - 1; bMinY = 0; bMaxY = H - 1;
+                    }
+
+                    // 3) 건물 바운딩박스 내부에서만 1D 수평·수직 직선(창틀·유리 칸막이) 추출
+                    //    (외곽 치수선·타일 점·문자 100% 배제!)
+                    for (let y = bMinY; y <= bMaxY; y++) {
+                        let x = bMinX;
+                        const ro = y * W;
+                        while (x <= bMaxX) {
+                            if (faint[ro + x]) {
+                                const x0 = x;
+                                let gaps = 0;
+                                while (x <= bMaxX) {
+                                    if (faint[ro + x]) { gaps = 0; x++; }
+                                    else if (gaps === 0 && x + 1 <= bMaxX && faint[ro + x + 1]) { gaps = 1; x++; }
+                                    else break;
+                                }
+                                if ((x - x0) >= minLine) {
+                                    for (let xx = x0; xx < x; xx++) wall[ro + xx] = 1;
+                                }
+                            } else { x++; }
+                        }
+                    }
+                    for (let x = bMinX; x <= bMaxX; x++) {
+                        let y = bMinY;
+                        while (y <= bMaxY) {
+                            if (faint[y * W + x]) {
+                                const y0 = y;
+                                let gaps = 0;
+                                while (y <= bMaxY) {
+                                    if (faint[y * W + x]) { gaps = 0; y++; }
+                                    else if (gaps === 0 && y + 1 <= bMaxY && faint[(y + 1) * W + x]) { gaps = 1; y++; }
+                                    else break;
+                                }
+                                if ((y - y0) >= minLine) {
+                                    for (let yy = y0; yy < y; yy++) wall[yy * W + x] = 1;
+                                }
+                            } else { y++; }
+                        }
+                    }
+
+                    // 4) 짧은 문 개구부(<= 10~12%)만 동일 선상 벽선으로 연결
+                    const bridged = new Uint8Array(wall);
+                    const maxHGap = Math.floor(W * 0.10);
+                    const maxVGap = Math.floor(H * 0.12);
+                    for (let y = bMinY; y <= bMaxY; y++) {
+                        const runs = [];
+                        let x = bMinX;
+                        const ro = y * W;
+                        while (x <= bMaxX) {
+                            if (wall[ro + x]) {
+                                const x0 = x;
+                                while (x <= bMaxX && wall[ro + x]) x++;
+                                if (x - x0 >= 6) runs.push([x0, x - 1]);
+                            } else { x++; }
+                        }
+                        for (let i = 0; i < runs.length - 1; i++) {
+                            const gs = runs[i][1] + 1, ge = runs[i + 1][0] - 1;
+                            if (ge >= gs && (ge - gs + 1) <= maxHGap) {
+                                for (let gx = gs; gx <= ge; gx++) bridged[ro + gx] = 1;
+                            }
+                        }
+                    }
+                    for (let x = bMinX; x <= bMaxX; x++) {
+                        const runs = [];
+                        let y = bMinY;
+                        while (y <= bMaxY) {
+                            if (wall[y * W + x]) {
+                                const y0 = y;
+                                while (y <= bMaxY && wall[y * W + x]) y++;
+                                if (y - y0 >= 6) runs.push([y0, y - 1]);
+                            } else { y++; }
+                        }
+                        for (let i = 0; i < runs.length - 1; i++) {
+                            const gs = runs[i][1] + 1, ge = runs[i + 1][0] - 1;
+                            if (ge >= gs && (ge - gs + 1) <= maxVGap) {
+                                for (let gy = gs; gy <= ge; gy++) bridged[gy * W + x] = 1;
+                            }
+                        }
+                    }
+
+                    // 5) 가벼운 모폴로지 닫힘(팽창 2 → 침식 1)
+                    const morphOp = (src, rad, isDilate) => {
+                        const dst = new Uint8Array(total);
+                        for (let y = 0; y < H; y++) {
+                            const y0 = Math.max(0, y - rad), y1 = Math.min(H - 1, y + rad);
+                            for (let x = 0; x < W; x++) {
+                                const x0 = Math.max(0, x - rad), x1 = Math.min(W - 1, x + rad);
+                                if (isDilate) {
+                                    if (!src[y * W + x]) continue;
+                                    for (let yy = y0; yy <= y1; yy++) {
+                                        const ro = yy * W;
+                                        for (let xx = x0; xx <= x1; xx++) dst[ro + xx] = 1;
+                                    }
+                                } else {
+                                    let ok = 1;
+                                    for (let yy = y0; yy <= y1 && ok; yy++) {
+                                        const ro = yy * W;
+                                        for (let xx = x0; xx <= x1; xx++) {
+                                            if (!src[ro + xx]) { ok = 0; break; }
+                                        }
+                                    }
+                                    dst[y * W + x] = ok;
+                                }
+                            }
+                        }
+                        return dst;
+                    };
+                    const sealed = morphOp(morphOp(bridged, 2, true), 1, false);
+
+                    // 6) 외곽 여백 제거
+                    const visited = new Uint8Array(total);
+                    const qx = new Int32Array(total);
+                    const qy = new Int32Array(total);
+                    let head = 0, tail = 0;
+                    const enq = (x, y) => {
+                        const idx = y * W + x;
+                        if (!sealed[idx] && !visited[idx]) {
+                            visited[idx] = 1; qx[tail] = x; qy[tail] = y; tail++;
+                        }
+                    };
+                    for (let x = 0; x < W; x++) { enq(x, 0); enq(x, H - 1); }
+                    for (let y = 0; y < H; y++) { enq(0, y); enq(W - 1, y); }
+                    while (head < tail) {
+                        const cx = qx[head], cy = qy[head]; head++;
+                        if (cx + 1 < W) enq(cx + 1, cy);
+                        if (cx - 1 >= 0) enq(cx - 1, cy);
+                        if (cy + 1 < H) enq(cx, cy + 1);
+                        if (cy - 1 >= 0) enq(cx, cy - 1);
+                    }
+
+                    // 7) 최대 내접 직사각형 분해 (구역 겹침 0%, 사각 방 과분할 방지)
+                    const findLargestInscribedRect = (rmask, x0, y0, x1, y1) => {
+                        const rw = x1 - x0 + 1;
+                        const heights = new Int32Array(rw);
+                        let bestArea = 0, bx0 = 0, by0 = 0, bx1 = 0, by1 = 0;
+                        const stIdx = new Int32Array(rw + 2);
+                        const stH = new Int32Array(rw + 2);
+                        for (let y = y0; y <= y1; y++) {
+                            const ro = y * W + x0;
+                            for (let i = 0; i < rw; i++) heights[i] = rmask[ro + i] ? heights[i] + 1 : 0;
+                            let sp = 0;
+                            for (let i = 0; i <= rw; i++) {
+                                const cur = i < rw ? heights[i] : 0;
+                                let start = i;
+                                while (sp > 0 && stH[sp - 1] > cur) {
+                                    sp--;
+                                    const area = stH[sp] * (i - stIdx[sp]);
+                                    if (area > bestArea) {
+                                        bestArea = area;
+                                        bx0 = x0 + stIdx[sp];
+                                        by0 = y - stH[sp] + 1;
+                                        bx1 = x0 + i - 1;
+                                        by1 = y;
+                                    }
+                                    start = stIdx[sp];
+                                }
+                                stIdx[sp] = start; stH[sp] = cur; sp++;
+                            }
+                        }
+                        return { area: bestArea, x0: bx0, y0: by0, x1: bx1, y1: by1 };
+                    };
+
+                    const rawRooms = [];
+                    const minRoomArea = total * 0.0048;
+                    const rmask = new Uint8Array(total);
+
+                    for (let y = 1; y < H - 1; y++) {
+                        for (let x = 1; x < W - 1; x++) {
+                            const si = y * W + x;
+                            if (sealed[si] || visited[si]) continue;
+                            head = 0; tail = 0;
+                            visited[si] = 1; qx[tail] = x; qy[tail] = y; tail++;
+                            let minx = x, maxx = x, miny = y, maxy = y;
+                            while (head < tail) {
+                                const cx = qx[head], cy = qy[head]; head++;
+                                if (cx < minx) minx = cx; if (cx > maxx) maxx = cx;
+                                if (cy < miny) miny = cy; if (cy > maxy) maxy = cy;
+                                if (cx + 1 < W) enq(cx + 1, cy);
+                                if (cx - 1 >= 0) enq(cx - 1, cy);
+                                if (cy + 1 < H) enq(cx, cy + 1);
+                                if (cy - 1 >= 0) enq(cx, cy - 1);
+                            }
+                            const roomArea = tail;
+                            if (roomArea < minRoomArea) continue;
+
+                            for (let k = 0; k < tail; k++) rmask[qy[k] * W + qx[k]] = 1;
+                            let remaining = roomArea;
+                            for (let pass = 0; pass < 2; pass++) {
+                                const best = findLargestInscribedRect(rmask, minx, miny, maxx, maxy);
+                                const bw = best.x1 - best.x0 + 1;
+                                const bh = best.y1 - best.y0 + 1;
+                                if (best.area < minRoomArea || (bw / W) < 0.045 || (bh / H) < 0.055) break;
+
+                                for (let yy = best.y0; yy <= best.y1; yy++) {
+                                    const ro = yy * W;
+                                    for (let xx = best.x0; xx <= best.x1; xx++) rmask[ro + xx] = 0;
+                                }
+
+                                const rx = best.x0 / W, ry = best.y0 / H, rw = bw / W, rh = bh / H;
+                                if (splitLarge && (best.area / total) >= 0.12 && (rw >= 0.30 || rh >= 0.42)) {
+                                    if (rh >= rw * 1.15) {
+                                        const h1 = Number((rh / 2 - 0.003).toFixed(4));
+                                        rawRooms.push({ x: Number(rx.toFixed(4)), y: Number(ry.toFixed(4)), w: Number(rw.toFixed(4)), h: h1 });
+                                        rawRooms.push({ x: Number(rx.toFixed(4)), y: Number((ry + rh / 2 + 0.003).toFixed(4)), w: Number(rw.toFixed(4)), h: h1 });
+                                    } else {
+                                        const w1 = Number((rw / 2 - 0.003).toFixed(4));
+                                        rawRooms.push({ x: Number(rx.toFixed(4)), y: Number(ry.toFixed(4)), w: w1, h: Number(rh.toFixed(4)) });
+                                        rawRooms.push({ x: Number((rx + rw / 2 + 0.003).toFixed(4)), y: Number(ry.toFixed(4)), w: w1, h: Number(rh.toFixed(4)) });
+                                    }
+                                } else {
+                                    rawRooms.push({ x: Number(rx.toFixed(4)), y: Number(ry.toFixed(4)), w: Number(rw.toFixed(4)), h: Number(rh.toFixed(4)) });
+                                }
+
+                                remaining -= best.area;
+                                if ((best.area / roomArea) >= 0.70 || remaining < total * 0.018) break;
+                            }
+                            for (let k = 0; k < tail; k++) rmask[qy[k] * W + qx[k]] = 0;
+                        }
+                    }
+
+                    if (rawRooms.length < 2) {
+                        resolve({ sectors: buildGridLayoutForFloor(floor, 4, 3), fallback: true });
+                        return;
+                    }
+
+                    rawRooms.sort((a, b) => (Math.floor(a.y * 8) - Math.floor(b.y * 8)) || (a.x - b.x));
+                    const sectors = rawRooms.map((r, i) => ({ id: `${floor.prefix}-${i + 1}`, ...r }));
+                    resolve({ sectors, fallback: false });
+                } catch (err) {
+                    resolve({ sectors: buildGridLayoutForFloor(floor, 4, 3), fallback: true });
+                }
+            };
+            img.onerror = () => resolve({ sectors: buildGridLayoutForFloor(floor, 4, 3), fallback: true });
+            img.src = imageSrc;
+        });
+    }
+
+    /* ============================================================
        2. 상태 변수 (현장별·층별 도면 및 구역 레이아웃 구조화)
        ============================================================ */
     let appState = {
@@ -1210,6 +1618,9 @@
     // 도면·구역 편집 모달 임시 상태
     let planDraft = { imageDataUrl: null, sectors: [] };
     let isDrawMode = false;
+    let isWandMode = false;
+    let wandCachedCanvas = null;
+    let wandCachedSrc = "";
     let drawStart = null;
 
     // UWB 노출 분석 상태
@@ -1245,22 +1656,37 @@
         return `${siteId}__${floorId}`;
     }
 
+    function isPracticeSite(siteId) {
+        return siteId === "SITE-PRACTICE";
+    }
+
     function getFloorConfig(siteId, floorId) {
-        const floor = FLOORS.find((f) => f.id === floorId) || FLOORS[0];
+        const siteFloors = getSiteFloors(siteId); const floor = siteFloors.find((f) => f.id === floorId) || siteFloors[0];
         const cfg = appState.floorConfigs && appState.floorConfigs[floorKey(siteId, floorId)];
         if (cfg) {
             return {
                 imageDataUrl: cfg.imageDataUrl || null,
-                sectors: Array.isArray(cfg.sectors) ? cfg.sectors : buildDefaultLayoutForFloor(floor),
+                sectors: Array.isArray(cfg.sectors) ? cfg.sectors : [],
                 isCustomImage: Boolean(cfg.imageDataUrl),
-                isCustomLayout: Boolean(cfg.isCustomLayout)
+                isCustomLayout: Boolean(cfg.isCustomLayout),
+                isEmpty: !cfg.imageDataUrl && (!cfg.sectors || cfg.sectors.length === 0)
+            };
+        }
+        if (isPracticeSite(siteId)) {
+            return {
+                imageDataUrl: null,
+                sectors: buildDefaultLayoutForFloor(floor),
+                isCustomImage: false,
+                isCustomLayout: false,
+                isEmpty: false
             };
         }
         return {
             imageDataUrl: null,
-            sectors: buildDefaultLayoutForFloor(floor),
+            sectors: [],
             isCustomImage: false,
-            isCustomLayout: false
+            isCustomLayout: false,
+            isEmpty: true
         };
     }
 
@@ -1458,6 +1884,7 @@
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
             renderSiteSelect();
             renderUserSelect();
+            renderAllFloorSelects();
             refreshAll();
             sbConnected = true;
             updateSyncBadge("live");
@@ -1704,22 +2131,44 @@
         `;
     }
 
+    function buildEmptyFloorplanSVG(siteName, floorName) {
+        return `
+            <svg viewBox="0 0 1000 625" preserveAspectRatio="none" class="w-full h-full">
+                <defs>
+                    <pattern id="bpGridEmpty" width="28" height="28" patternUnits="userSpaceOnUse">
+                        <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#e2e8f0" stroke-width="0.9"/>
+                    </pattern>
+                </defs>
+                <rect width="1000" height="625" fill="#f8fafc"/>
+                <rect width="1000" height="625" fill="url(#bpGridEmpty)"/>
+                <rect x="220" y="210" width="560" height="205" rx="18" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="8 6"/>
+                <text x="500" y="285" text-anchor="middle" font-size="22" fill="#334155" font-weight="700">${siteName} · ${floorName}</text>
+                <text x="500" y="325" text-anchor="middle" font-size="16" fill="#64748b" font-weight="600">등록된 도면이 없습니다 (빈 화면)</text>
+                <text x="500" y="362" text-anchor="middle" font-size="13" fill="#94a3b8">관리자 모드에서 '이 층 도면·구역 설정'을 눌러 새 도면을 업로드하세요</text>
+            </svg>
+        `;
+    }
+
     function renderFloorplanBgs() {
         const site = getCurrentSite();
-        const floor = FLOORS[selectedFloorIndex];
+        const floor = getCurrentFloor();
         const cfg = getFloorConfig(appState.siteId, floor.id);
         const bgHtml = cfg.imageDataUrl
             ? `<img src="${cfg.imageDataUrl}" alt="${site.name} ${floor.name} 도면" class="w-full h-full object-fill opacity-95">`
-            : buildBlueprintSVG(site.name, floor.name, cfg.sectors.length);
+            : (isPracticeSite(appState.siteId)
+                ? buildBlueprintSVG(site.name, floor.name, cfg.sectors.length)
+                : buildEmptyFloorplanSVG(site.name, floor.name));
 
         ["reportFloorplanBg", "heatmapFloorplanBg", "uwbFloorplanBg"].forEach((id) => {
             const el = document.getElementById(id);
             if (el) el.innerHTML = bgHtml;
         });
 
-        const badgeText = cfg.isCustomImage
-            ? `맞춤 도면 · ${cfg.sectors.length}구역`
-            : (cfg.isCustomLayout ? `기본 도면 · 맞춤 ${cfg.sectors.length}구역` : `기본 도면 · ${cfg.sectors.length}구역`);
+        const badgeText = cfg.isEmpty
+            ? "도면 미등록 (빈 화면)"
+            : (cfg.isCustomImage
+                ? `맞춤 도면 · ${cfg.sectors.length}구역`
+                : (cfg.isCustomLayout ? `맞춤 ${cfg.sectors.length}구역` : `실습 도면 · ${cfg.sectors.length}구역`));
         const badgeCls = (cfg.isCustomImage || cfg.isCustomLayout)
             ? "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300"
             : "text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600";
@@ -1735,7 +2184,7 @@
        ============================================================ */
     function openPlanManagerModal() {
         const site = getCurrentSite();
-        const floor = FLOORS[selectedFloorIndex];
+        const floor = getCurrentFloor();
         const cfg = getFloorConfig(appState.siteId, floor.id);
 
         planDraft = {
@@ -1744,8 +2193,10 @@
             isCustomLayout: cfg.isCustomLayout
         };
         isDrawMode = false;
+        isWandMode = false;
         updateDrawModeUI();
 
+        renderAllFloorSelects();
         document.getElementById("planMgrTargetLabel").textContent = `대상: ${site.name} · ${floor.name}`;
         renderPlanEditorStage();
         document.getElementById("planManagerModal").classList.remove("hidden");
@@ -1760,6 +2211,7 @@
 
     function updateDrawModeUI() {
         const btn = document.getElementById("btnToggleDrawMode");
+        const wBtn = document.getElementById("btnToggleWandMode");
         const stage = document.getElementById("planEditorStage");
         if (isDrawMode) {
             btn.textContent = "직접 구역 그리기: ON";
@@ -1768,17 +2220,101 @@
         } else {
             btn.textContent = "직접 구역 그리기: OFF";
             btn.className = "px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700";
-            stage.classList.remove("cursor-crosshair", "draw-active");
+            stage.classList.remove("draw-active");
+            if (!isWandMode) stage.classList.remove("cursor-crosshair");
         }
+        if (wBtn) {
+            if (isWandMode) {
+                wBtn.textContent = "원탭 방 추가(마법봉): ON";
+                wBtn.className = "px-3 py-1.5 rounded-lg bg-fuchsia-600 text-white text-xs font-bold shadow-sm ring-2 ring-fuchsia-300";
+                stage.classList.add("cursor-crosshair");
+            } else {
+                wBtn.textContent = "원탭 방 추가(마법봉): OFF";
+                wBtn.className = "px-3 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-bold hover:bg-purple-700";
+            }
+        }
+    }
+
+    function snapRoomAtPoint(imageSrc, nx, ny) {
+        return new Promise((resolve) => {
+            if (!imageSrc) { resolve(null); return; }
+            const runCast = (canvas) => {
+                const W = canvas.width, H = canvas.height;
+                const data = canvas.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+                const isWall = (x, y) => {
+                    let cnt = 0;
+                    for (let dy = -1; dy <= 1; dy++) {
+                        for (let dx = -1; dx <= 1; dx++) {
+                            const xx = Math.min(W - 1, Math.max(0, x + dx));
+                            const yy = Math.min(H - 1, Math.max(0, y + dy));
+                            const idx = (yy * W + xx) * 4;
+                            const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+                            const sat = Math.max(r, g, b) - Math.min(r, g, b);
+                            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                            if (sat < 34 && lum < 208) cnt++;
+                        }
+                    }
+                    return cnt >= 3;
+                };
+                const cx = Math.round(nx * W), cy = Math.round(ny * H);
+                const cast = (dx, dy, maxSteps) => {
+                    for (let step = 4; step < maxSteps; step++) {
+                        const x = cx + dx * step, y = cy + dy * step;
+                        if (x <= 1 || x >= W - 2 || y <= 1 || y >= H - 2) return step;
+                        let hits = 0;
+                        const offs = [-4, -2, 0, 2, 4];
+                        for (let k = 0; k < offs.length; k++) {
+                            const sx = Math.min(W - 1, Math.max(0, x + (dx ? 0 : offs[k])));
+                            const sy = Math.min(H - 1, Math.max(0, y + (dx ? offs[k] : 0)));
+                            if (isWall(sx, sy)) hits++;
+                        }
+                        if (hits >= 3) return step - 1;
+                    }
+                    return maxSteps;
+                };
+                const left  = cast(-1, 0, Math.floor(W * 0.45));
+                const right = cast( 1, 0, Math.floor(W * 0.45));
+                const up    = cast( 0,-1, Math.floor(H * 0.45));
+                const down  = cast( 0, 1, Math.floor(H * 0.45));
+                const rx = Math.max(0.005, (cx - left) / W);
+                const ry = Math.max(0.005, (cy - up) / H);
+                const rw = Math.min(1 - rx - 0.005, (left + right) / W);
+                const rh = Math.min(1 - ry - 0.005, (up + down) / H);
+                if (rw < 0.03 || rh < 0.03) { resolve(null); return; }
+                resolve({ x: Number(rx.toFixed(4)), y: Number(ry.toFixed(4)), w: Number(rw.toFixed(4)), h: Number(rh.toFixed(4)) });
+            };
+
+            if (wandCachedCanvas && wandCachedSrc === imageSrc) {
+                runCast(wandCachedCanvas);
+                return;
+            }
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.onload = () => {
+                const W = 300;
+                const H = Math.max(160, Math.min(340, Math.round((img.height / Math.max(1, img.width)) * W)));
+                const c = document.createElement("canvas");
+                c.width = W; c.height = H;
+                const ctx = c.getContext("2d", { willReadFrequently: true });
+                ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+                ctx.drawImage(img, 0, 0, W, H);
+                wandCachedCanvas = c; wandCachedSrc = imageSrc;
+                runCast(c);
+            };
+            img.onerror = () => resolve(null);
+            img.src = imageSrc;
+        });
     }
 
     function renderPlanEditorStage() {
         const site = getCurrentSite();
-        const floor = FLOORS[selectedFloorIndex];
+        const floor = getCurrentFloor();
         const bgEl = document.getElementById("planEditorBg");
         bgEl.innerHTML = planDraft.imageDataUrl
             ? `<img src="${planDraft.imageDataUrl}" alt="편집 도면" class="w-full h-full object-fill opacity-95">`
-            : buildBlueprintSVG(site.name, floor.name, planDraft.sectors.length);
+            : (isPracticeSite(appState.siteId)
+                ? buildBlueprintSVG(site.name, floor.name, planDraft.sectors.length)
+                : buildEmptyFloorplanSVG(site.name, floor.name));
 
         document.getElementById("planMgrSectorCount").textContent = `현재 ${planDraft.sectors.length}개 구역`;
 
@@ -1797,7 +2333,7 @@
             cell.innerHTML = `<div>${sec.id}</div><div class="text-[8px] opacity-75">삭제</div>`;
             cell.addEventListener("click", (e) => {
                 e.stopPropagation();
-                if (isDrawMode) return;
+                if (isDrawMode || isWandMode) return;
                 planDraft.sectors.splice(idx, 1);
                 planDraft.isCustomLayout = true;
                 renderPlanEditorStage();
@@ -1807,7 +2343,7 @@
     }
 
     function getNextSectorIdForDraft() {
-        const floor = FLOORS[selectedFloorIndex];
+        const floor = getCurrentFloor();
         let num = planDraft.sectors.length + 1;
         const used = new Set(planDraft.sectors.map((s) => s.id));
         while (used.has(`${floor.prefix}-${num}`)) num++;
@@ -1920,7 +2456,7 @@
         }
 
         // 관리자 전용 버튼 숨김/표시
-        ["adminHeaderTools", "btnAddSite", "btnManageUsers", "btnOpenPlanMgrReport", "btnQuickUploadPlanWrap", "btnResetExposure", "uwbLiveMonitorCard"].forEach((id) => {
+        ["adminHeaderTools", "btnAddSite", "btnManageUsers", "btnResetExposure", "uwbLiveMonitorCard"].forEach((id) => {
             const el = document.getElementById(id);
             if (!el) return;
             if (admin) el.classList.remove("hidden");
@@ -2006,9 +2542,11 @@
     }
 
     function syncFloor(idx) {
-        selectedFloorIndex = idx;
-        ["floorSelect", "heatFloorSelect", "uwbFloorSelect"].forEach((id) => {
-            document.getElementById(id).value = String(idx);
+        const list = getSiteFloors();
+        selectedFloorIndex = Math.min(list.length - 1, Math.max(0, idx));
+        ["floorSelect", "heatFloorSelect", "uwbFloorSelect", "planMgrFloorSelect"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.value = String(selectedFloorIndex);
         });
         renderFloorplanBgs();
         refreshAll();
@@ -2044,7 +2582,7 @@
         document.getElementById("homeKpiUncertain").textContent = `${uncertainCnt}건`;
 
         // 현재 현장의 커스텀 도면 등록 현황
-        const customFloors = FLOORS.filter((f) => getFloorConfig(appState.siteId, f.id).isCustomImage).map((f) => f.name);
+        const customFloors = getSiteFloors().filter((f) => getFloorConfig(appState.siteId, f.id).isCustomImage).map((f) => f.name);
         document.getElementById("homePlanSummary").textContent = customFloors.length
             ? `맞춤 도면 적용 층: ${customFloors.join(", ")}`
             : "아직 업로드된 맞춤 도면이 없습니다 (기본 도면 사용 중)";
@@ -2257,7 +2795,7 @@
        10. 위험 신고 화면
        ============================================================ */
     function renderSectorSelector() {
-        const floor = FLOORS[selectedFloorIndex];
+        const floor = getCurrentFloor();
         const cfg = getFloorConfig(appState.siteId, floor.id);
         const wrap = document.getElementById("sectorFloorplanCells");
         wrap.innerHTML = "";
@@ -2291,7 +2829,7 @@
     }
 
     function updateReportLocationUI() {
-        const floor = FLOORS[selectedFloorIndex];
+        const floor = getCurrentFloor();
         const badge = document.getElementById("selectedSectorBadge");
         const corrBox = document.getElementById("locationCorrectionBox");
         const regBtn = document.getElementById("btnRegister");
@@ -2359,7 +2897,7 @@
     }
 
     function renderHeatmap() {
-        const floor = FLOORS[selectedFloorIndex];
+        const floor = getCurrentFloor();
         const cfg = getFloorConfig(appState.siteId, floor.id);
         const siteReports = getSiteReports();
         const filtered = siteReports.filter((r) => {
@@ -2552,7 +3090,7 @@
         } else {
             if (report.status === "완료") {
                 btnGroup.appendChild(makeSmallBtn("미흡 시 재신고", "bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300", () => {
-                    const fIdx = FLOORS.findIndex((f) => f.id === report.floorId);
+                    const fIdx = getSiteFloors().findIndex((f) => f.id === report.floorId);
                     if (fIdx >= 0) syncFloor(fIdx);
                     selectedSectorId = report.sectorId;
                     const hSel = document.getElementById("hazardSelect");
@@ -2743,7 +3281,7 @@
 
     function evaluateUwbState() {
         ensurePersonnelPositions();
-        const floor = FLOORS[selectedFloorIndex];
+        const floor = getCurrentFloor();
         const cfg = getFloorConfig(appState.siteId, floor.id);
         const openReports = getSiteReports().filter((r) => r.floorId === floor.id && r.status !== "완료");
         const centers = [];
@@ -3035,7 +3573,7 @@
        ============================================================ */
     function openSectorModal(floorId, sectorId) {
         activeSectorModal = { floorId, sectorId };
-        const fObj = FLOORS.find((f) => f.id === floorId);
+        const fObj = getSiteFloors().find((f) => f.id === floorId);
         const matched = getSiteReports().filter((r) => r.floorId === floorId && r.sectorId === sectorId);
         const openCnt = matched.filter((r) => r.status !== "완료").length;
         document.getElementById("sectorModalTitle").textContent = `${fObj ? fObj.name : floorId} · ${sectorId} 구역`;
@@ -3140,7 +3678,7 @@
     }
 
     function populateZoneQrSelect() {
-        const floor = FLOORS[selectedFloorIndex];
+        const floor = getCurrentFloor();
         const cfg = getFloorConfig(appState.siteId, floor.id);
         const sel = document.getElementById("zoneQrSectorSelect");
         if (!sel) return;
@@ -3154,7 +3692,7 @@
     }
 
     function renderZoneQrSticker() {
-        const floor = FLOORS[selectedFloorIndex];
+        const floor = getCurrentFloor();
         const secId = document.getElementById("zoneQrSectorSelect").value;
         if (!secId) return;
         const code = `ZONE:${floor.id}:${secId}`;
@@ -3227,7 +3765,7 @@
         // 1. 구역 QR 처리
         const zone = parseZoneFromQr(text);
         if (zone) {
-            const fIdx = FLOORS.findIndex((f) => f.id === zone.floorId);
+            const fIdx = getSiteFloors().findIndex((f) => f.id === zone.floorId);
             if (fIdx >= 0) {
                 await closeQrScannerModal();
                 syncFloor(fIdx);
@@ -3237,7 +3775,7 @@
                 setTab("report");
                 updateReportLocationUI();
                 renderSectorSelector();
-                showToast(`구역 QR 인식 완료: ${FLOORS[fIdx].name} ${selectedSectorId} 구역`, "emerald");
+                showToast(`구역 QR 인식 완료: ${getSiteFloors()[fIdx].name} ${selectedSectorId} 구역`, "emerald");
                 return;
             }
         }
@@ -3288,14 +3826,14 @@
             const f = p.get("floor");
             const sec = p.get("sector");
             if (f && sec) {
-                const idx = FLOORS.findIndex((item) => item.id.toUpperCase() === f.toUpperCase());
+                const idx = getSiteFloors().findIndex((item) => item.id.toUpperCase() === f.toUpperCase());
                 if (idx >= 0) {
                     syncFloor(idx);
                     selectedSectorId = sec.toUpperCase();
                     setTab("report");
                     updateReportLocationUI();
                     renderSectorSelector();
-                    showToast(`QR 링크 인식: ${FLOORS[idx].name} ${selectedSectorId} 자동 선택`, "blue");
+                    showToast(`QR 링크 인식: ${getSiteFloors()[idx].name} ${selectedSectorId} 자동 선택`, "blue");
                 }
             }
         } catch (e) {}
@@ -3310,6 +3848,8 @@
             selectedSectorId = null;
             uwbSuggested = null;
             document.getElementById("uwbSuggestionBox").classList.add("hidden");
+            selectedFloorIndex = getSiteFloors().length - 1;
+            renderAllFloorSelects();
             saveState();
             refreshAll();
             showToast(`현장이 '${getCurrentSite().name}'(으)로 전환되었습니다.`, "blue");
@@ -3326,15 +3866,20 @@
         document.getElementById("btnConfirmAddSite").addEventListener("click", () => {
             const name = document.getElementById("newSiteNameInput").value.trim();
             if (!name) { showToast("현장명을 입력하세요.", "amber"); return; }
+            const gCnt = Math.min(25, Math.max(1, parseInt(document.getElementById("newSiteFloorsInput").value, 10) || 1));
+            const bCnt = Math.min(5, Math.max(0, parseInt(document.getElementById("newSiteBasementsInput").value, 10) || 0));
             const newSite = { id: "SITE-" + Date.now().toString(36).toUpperCase(), name };
             appState.sites.push(newSite);
             appState.siteId = newSite.id;
+            setSiteFloors(newSite.id, buildFloorList(gCnt, bCnt));
+            selectedFloorIndex = bCnt; // 1층을 기본 선택
             selectedSectorId = null;
             saveState();
             renderSiteSelect();
+            renderAllFloorSelects();
             refreshAll();
             closeAddSite();
-            showToast(`새 현장 '${name}'이 추가되었습니다. 이제 전용 도면을 업로드해 보세요!`, "emerald");
+            showToast(`새 현장 '${name}' (${bCnt > 0 ? `지하 ${bCnt}층~` : ""}지상 ${gCnt}층) 생성 완료!`, "emerald");
         });
 
         // 프로필 드롭다운 (선택한 인원의 역할에 맞춰 작업자/관리자 모드 자동 연동)
@@ -3463,32 +4008,58 @@
             saveState();
             renderSiteSelect();
             renderUserSelect();
+            renderAllFloorSelects();
             refreshAll();
             showToast("가명 샘플 데이터로 초기화되었습니다.", "emerald");
         });
 
         // 도면·구역 설정 모달 열기 버튼들
-        ["btnHomeOpenPlanMgr", "btnOpenPlanMgrReport", "btnOpenPlanMgrHeat"].forEach((id) => {
+        ["btnHomeOpenPlanMgr", "btnOpenPlanMgrHeat"].forEach((id) => {
             document.getElementById(id).addEventListener("click", openPlanManagerModal);
         });
         document.getElementById("btnClosePlanMgr").addEventListener("click", closePlanManagerModal);
         document.getElementById("btnCancelPlanMgr").addEventListener("click", closePlanManagerModal);
 
         // 도면·구역 설정 모달 내부 컨트롤
+        async function runAutoDetectInEditor(sourceImgUrl) {
+            const floor = getCurrentFloor();
+            const sens = parseInt(document.getElementById("autoDetectSensitivity").value, 10) || 3;
+            const splitLarge = document.getElementById("chkSplitLargeRooms").checked;
+            const res = await autoDetectRoomsFromImage(sourceImgUrl, floor, sens, splitLarge);
+            planDraft.sectors = res.sectors;
+            planDraft.isCustomLayout = true;
+            renderPlanEditorStage();
+            if (res.fallback) {
+                showToast("벽체 경계가 약해 4×3 격자로 배치했습니다. 감도를 조절하거나 직접 그려보세요.", "amber");
+            } else {
+                showToast(`도면 벽체를 분석해 ${res.sectors.length}개 구역을 자동 생성했습니다!`, "emerald");
+            }
+        }
+
         document.getElementById("planMgrFileInput").addEventListener("change", async (e) => {
             const f = e.target.files && e.target.files[0];
             if (!f) return;
             const compressed = await compressImage(f, 1100, 0.78);
-            const floor = FLOORS[selectedFloorIndex];
+            const floor = getCurrentFloor();
             planDraft.imageDataUrl = await uploadMediaToStorage(compressed, `floorplans/${appState.siteId}/${floor.id}`);
-            renderPlanEditorStage();
-            const isCloud = planDraft.imageDataUrl.startsWith("http");
-            showToast(isCloud ? "도면이 Supabase Storage에 업로드되었습니다." : "새 도면 이미지가 미리보기에 로드되었습니다.", isCloud ? "emerald" : "blue");
+            await runAutoDetectInEditor(compressed);
             e.target.value = "";
         });
 
+        document.getElementById("btnAutoDetectRooms").addEventListener("click", async () => {
+            if (!planDraft.imageDataUrl) {
+                showToast("먼저 도면 이미지를 업로드한 뒤 자동 구역 인식을 실행하세요.", "amber");
+                return;
+            }
+            await runAutoDetectInEditor(planDraft.imageDataUrl);
+        });
+
+        document.getElementById("autoDetectSensitivity").addEventListener("input", (e) => {
+            document.getElementById("autoDetectSensVal").textContent = e.target.value;
+        });
+
         document.getElementById("btnCopyPlanToAllFloors").addEventListener("click", () => {
-            FLOORS.forEach((f) => {
+            getSiteFloors().forEach((f) => {
                 const clonedSectors = planDraft.sectors.map((s, idx) => ({
                     ...s,
                     id: `${f.prefix}-${idx + 1}`
@@ -3497,27 +4068,27 @@
             });
             saveState();
             refreshAll();
-            showToast(`'${getCurrentSite().name}'의 모든 층(1~6층)에 현재 도면과 구역이 적용되었습니다.`, "emerald");
+            showToast(`'${getCurrentSite().name}'의 모든 층에 현재 도면과 구역이 적용되었습니다.`, "emerald");
         });
 
         document.getElementById("btnRestoreDefaultPlan").addEventListener("click", () => {
-            const floor = FLOORS[selectedFloorIndex];
+            const floor = getCurrentFloor();
             planDraft.imageDataUrl = null;
-            planDraft.sectors = buildDefaultLayoutForFloor(floor);
+            planDraft.sectors = isPracticeSite(appState.siteId) ? buildDefaultLayoutForFloor(floor) : [];
             planDraft.isCustomLayout = false;
             renderPlanEditorStage();
-            showToast("기본 도면과 34섹터로 복원되었습니다.", "slate");
+            showToast(isPracticeSite(appState.siteId) ? "실습 기본 도면(34섹터)으로 복원되었습니다." : "도면과 구역이 빈 화면으로 초기화되었습니다.", "slate");
         });
 
         document.getElementById("btnPresetDefault34").addEventListener("click", () => {
-            const floor = FLOORS[selectedFloorIndex];
+            const floor = getCurrentFloor();
             planDraft.sectors = buildDefaultLayoutForFloor(floor);
             planDraft.isCustomLayout = false;
             renderPlanEditorStage();
         });
 
         document.getElementById("btnApplyGridPreset").addEventListener("click", () => {
-            const floor = FLOORS[selectedFloorIndex];
+            const floor = getCurrentFloor();
             const cols = parseInt(document.getElementById("gridColsSelect").value, 10);
             const rows = parseInt(document.getElementById("gridRowsSelect").value, 10);
             planDraft.sectors = buildGridLayoutForFloor(floor, cols, rows);
@@ -3526,8 +4097,18 @@
             showToast(`${cols}×${rows} (${cols * rows}개) 격자 구역이 생성되었습니다.`, "blue");
         });
 
+        document.getElementById("btnToggleWandMode").addEventListener("click", () => {
+            if (!planDraft.imageDataUrl) {
+                showToast("먼저 도면 이미지를 업로드한 뒤 마법봉을 사용하세요.", "amber");
+                return;
+            }
+            isWandMode = !isWandMode;
+            if (isWandMode) isDrawMode = false;
+            updateDrawModeUI();
+        });
         document.getElementById("btnToggleDrawMode").addEventListener("click", () => {
             isDrawMode = !isDrawMode;
+            if (isDrawMode) isWandMode = false;
             updateDrawModeUI();
         });
 
@@ -3541,7 +4122,23 @@
         // 직접 구역 그리기 포인터 이벤트
         const editorStage = document.getElementById("planEditorStage");
         const previewBox = document.getElementById("drawPreviewBox");
-        editorStage.addEventListener("pointerdown", (e) => {
+        editorStage.addEventListener("pointerdown", async (e) => {
+            if (isWandMode) {
+                const rect = editorStage.getBoundingClientRect();
+                const nx = Math.min(0.99, Math.max(0.01, (e.clientX - rect.left) / rect.width));
+                const ny = Math.min(0.99, Math.max(0.01, (e.clientY - rect.top) / rect.height));
+                const snapped = await snapRoomAtPoint(planDraft.imageDataUrl, nx, ny);
+                if (snapped) {
+                    const newId = getNextSectorIdForDraft();
+                    planDraft.sectors.push({ id: newId, ...snapped });
+                    planDraft.isCustomLayout = true;
+                    renderPlanEditorStage();
+                    showToast(`마법봉으로 ${newId} 구역을 자동 추가했습니다.`, "emerald");
+                } else {
+                    showToast("벽체 경계를 찾지 못했습니다. '직접 구역 그리기'로 드래그해 보세요.", "amber");
+                }
+                return;
+            }
             if (!isDrawMode) return;
             const rect = editorStage.getBoundingClientRect();
             drawStart = {
@@ -3595,7 +4192,7 @@
         });
 
         document.getElementById("btnSavePlanMgr").addEventListener("click", () => {
-            const floor = FLOORS[selectedFloorIndex];
+            const floor = getCurrentFloor();
             if (planDraft.sectors.length === 0) {
                 showToast("최소 1개 이상의 구역(섹터)을 추가해 주세요.", "amber");
                 return;
@@ -3608,19 +4205,68 @@
             showToast(`${getCurrentSite().name} · ${floor.name} 도면 및 ${planDraft.sectors.length}개 구역이 저장되었습니다.`, "emerald");
         });
 
-        // 층 드롭다운 3종
+        // 동적 층 드롭다운 초기화 및 이벤트 연결
+        renderAllFloorSelects();
         ["floorSelect", "heatFloorSelect", "uwbFloorSelect"].forEach((id) => {
-            const sel = document.getElementById(id);
-            FLOORS.forEach((f, idx) => {
-                const opt = document.createElement("option");
-                opt.value = String(idx); opt.textContent = f.name;
-                sel.appendChild(opt);
-            });
-            sel.value = String(selectedFloorIndex);
-            sel.addEventListener("change", (e) => {
+            document.getElementById(id).addEventListener("change", (e) => {
                 selectedSectorId = null;
                 syncFloor(parseInt(e.target.value, 10));
             });
+        });
+        document.getElementById("planMgrFloorSelect").addEventListener("change", (e) => {
+            selectedSectorId = null;
+            syncFloor(parseInt(e.target.value, 10));
+            openPlanManagerModal();
+        });
+        document.getElementById("btnAddUpperFloor").addEventListener("click", () => {
+            const list = getSiteFloors();
+            const maxGround = list.reduce((m, f) => {
+                const match = f.id.match(/^(\d+)F$/);
+                return match ? Math.max(m, parseInt(match[1], 10)) : m;
+            }, 0);
+            const nextFloor = makeGroundFloorObj(maxGround + 1);
+            const updated = [...list, nextFloor];
+            setSiteFloors(appState.siteId, updated);
+            selectedFloorIndex = updated.length - 1;
+            saveState();
+            renderAllFloorSelects();
+            openPlanManagerModal();
+            refreshAll();
+            showToast(`${nextFloor.name}이 추가되었습니다.`, "emerald");
+        });
+        document.getElementById("btnAddBasementFloor").addEventListener("click", () => {
+            const list = getSiteFloors();
+            const maxB = list.reduce((m, f) => {
+                const match = f.id.match(/^B(\d+)$/);
+                return match ? Math.max(m, parseInt(match[1], 10)) : m;
+            }, 0);
+            const nextB = makeBasementFloorObj(maxB + 1);
+            const updated = [nextB, ...list];
+            setSiteFloors(appState.siteId, updated);
+            selectedFloorIndex = 0;
+            saveState();
+            renderAllFloorSelects();
+            openPlanManagerModal();
+            refreshAll();
+            showToast(`${nextB.name}이 추가되었습니다.`, "emerald");
+        });
+        document.getElementById("btnRemoveCurrentFloor").addEventListener("click", () => {
+            const list = getSiteFloors();
+            if (list.length <= 1) {
+                showToast("최소 1개 층은 유지해야 합니다.", "amber");
+                return;
+            }
+            const target = getCurrentFloor();
+            const updated = list.filter((f) => f.id !== target.id);
+            setSiteFloors(appState.siteId, updated);
+            if (appState.floorConfigs) delete appState.floorConfigs[floorKey(appState.siteId, target.id)];
+            selectedFloorIndex = Math.min(selectedFloorIndex, updated.length - 1);
+            selectedSectorId = null;
+            saveState();
+            renderAllFloorSelects();
+            openPlanManagerModal();
+            refreshAll();
+            showToast(`${target.name}이 삭제되었습니다.`, "slate");
         });
 
         // 위험 유형 드롭다운
@@ -3633,7 +4279,7 @@
 
         // UWB 자동 측위 제안
         document.getElementById("btnSimulateUwbFix").addEventListener("click", () => {
-            const floor = FLOORS[selectedFloorIndex];
+            const floor = getCurrentFloor();
             const cfg = getFloorConfig(appState.siteId, floor.id);
             if (cfg.sectors.length === 0) return;
             const sec = cfg.sectors[Math.floor(Math.random() * cfg.sectors.length)].id;
@@ -3653,21 +4299,7 @@
             renderSectorSelector();
         });
 
-        // 빠른 도면 업로드 (현재 현장·층에만 즉시 반영)
-        document.getElementById("customPlanInput").addEventListener("change", async (e) => {
-            const f = e.target.files && e.target.files[0];
-            if (!f) return;
-            const floor = FLOORS[selectedFloorIndex];
-            const curCfg = getFloorConfig(appState.siteId, floor.id);
-            const compressed = await compressImage(f, 1100, 0.78);
-            const imgUrl = await uploadMediaToStorage(compressed, `floorplans/${appState.siteId}/${floor.id}`);
-            setFloorConfig(appState.siteId, floor.id, imgUrl, curCfg.sectors, curCfg.isCustomLayout);
-            saveState();
-            refreshAll();
-            const isCloud = imgUrl.startsWith("http");
-            showToast(isCloud ? `${floor.name} 도면이 Supabase Storage에 저장되었습니다.` : `${getCurrentSite().name} ${floor.name} 도면이 변경되었습니다.`, "emerald");
-            e.target.value = "";
-        });
+
 
         // 현장 사진 첨부
         const fileInput = document.getElementById("fileInput");
@@ -3687,7 +4319,7 @@
         // 신고 등록
         document.getElementById("btnRegister").addEventListener("click", () => {
             if (!selectedSectorId) return;
-            const floor = FLOORS[selectedFloorIndex];
+            const floor = getCurrentFloor();
             const user = getCurrentUser();
             const isCorrected = Boolean(uwbSuggested && (uwbSuggested.floorId !== floor.id || uwbSuggested.sectorId !== selectedSectorId));
             const uncertain = isCorrected ? document.getElementById("chkLocationUncertain").checked : Boolean(uwbSuggested && uwbSuggested.confidence < 75);
@@ -3758,7 +4390,7 @@
         document.getElementById("sectorModal").addEventListener("click", (e) => { if (e.target.id === "sectorModal") closeSectorModal(); });
         document.getElementById("btnQuickReportSector").addEventListener("click", () => {
             if (!activeSectorModal) return;
-            const idx = FLOORS.findIndex((f) => f.id === activeSectorModal.floorId);
+            const idx = getSiteFloors().findIndex((f) => f.id === activeSectorModal.floorId);
             if (idx >= 0) syncFloor(idx);
             selectedSectorId = activeSectorModal.sectorId;
             closeSectorModal();
@@ -3838,7 +4470,7 @@
             renderUwbView();
         });
         document.getElementById("btnReportFromUwb").addEventListener("click", () => {
-            const floor = FLOORS[selectedFloorIndex];
+            const floor = getCurrentFloor();
             const cfg = getFloorConfig(appState.siteId, floor.id);
             const sec = findSectorAt(uwbPos.x, uwbPos.y, cfg.sectors);
             uwbSuggested = { floorId: floor.id, sectorId: sec, confidence: uwbSignalLost ? 45 : 91 };
