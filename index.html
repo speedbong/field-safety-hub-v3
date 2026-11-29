@@ -15,6 +15,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
         body {
@@ -202,42 +203,76 @@
         @media (max-width: 640px) {
             .fp-cell { font-size: 8px; }
         }
+        @media (min-width: 1024px) {
+            body {
+                display: flex;
+                align-items: flex-start;
+            }
+            #appHeader {
+                position: sticky;
+                top: 0;
+                height: 100vh;
+                width: 272px;
+                flex-shrink: 0;
+                border-bottom: 0;
+                border-right: 1px solid #e2e8f0;
+                overflow-y: auto;
+            }
+            #appMain {
+                flex: 1;
+                min-width: 0;
+                max-width: 1480px;
+                padding: 20px 28px 48px 28px;
+            }
+            #mainNav {
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 4px !important;
+                background: transparent !important;
+                padding: 0 !important;
+            }
+            #mainNav .tab-btn {
+                text-align: left;
+                padding: 10px 14px;
+                font-size: 13px;
+                border-radius: 10px;
+            }
+        }
     </style>
 </head>
 <body class="min-h-screen pb-14">
 
 <!-- 상단 허브 헤더 -->
-<header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
-    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 space-y-2">
+<header id="appHeader" class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl lg:max-w-none mx-auto px-3 sm:px-5 lg:px-4 py-2.5 lg:py-5 space-y-2 lg:space-y-4">
         <!-- 1행: 로고/타이틀 + 작업자·관리자 전환 스위치 (모바일 세로에서도 항상 동일 위치 고정) -->
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex lg:flex-col lg:items-stretch items-center justify-between gap-2 lg:gap-3">
             <div class="flex items-center gap-2 min-w-0">
                 <div class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-slate-900 text-white flex items-center justify-center font-extrabold text-xs tracking-tight shadow-sm">FSH</div>
                 <div class="min-w-0">
-                    <div class="flex items-center gap-1.5">
-                        <h1 class="text-sm sm:text-lg font-extrabold text-slate-900 leading-tight truncate">Field Safety Hub 3.0</h1>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">Field Safety Hub 3.0</h1>
                         <span id="syncStatusBadge" class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">로컬 모드</span>
                     </div>
                     <p class="hidden sm:block text-[11px] text-slate-500">현장별·층별 맞춤 도면 · Closed-Loop 조치 · UWB 위험 노출 분석</p>
                 </div>
             </div>
 
-            <div class="inline-flex shrink-0 rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+            <div class="inline-flex lg:grid lg:grid-cols-2 shrink-0 rounded-lg bg-slate-100 p-0.5 border border-slate-200">
                 <button type="button" id="roleWorkerBtn" class="px-2.5 py-1 rounded-md text-xs font-bold bg-blue-600 text-white transition whitespace-nowrap">작업자</button>
                 <button type="button" id="roleAdminBtn" class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition whitespace-nowrap">관리자</button>
             </div>
         </div>
 
-        <!-- 2행: 현장 선택 + 작업자 프로필 (작업자/관리자 공통 고정 그리드) -->
-        <div class="grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:justify-between">
-            <div class="contents sm:flex sm:items-center sm:gap-2">
-                <select id="siteSelect" aria-label="현장 선택" class="w-full sm:w-auto min-w-0 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 truncate"></select>
-                <select id="userProfileSelect" aria-label="작업자 프로필" class="w-full sm:w-auto min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 truncate"></select>
+        <!-- 2행: 현장 선택 + 작업자 프로필 (모바일: 2열 고정 / 데스크탑: 사이드바 세로 배치) -->
+        <div class="grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:justify-between lg:flex-col lg:items-stretch lg:gap-2 lg:pt-2 lg:border-t lg:border-slate-100">
+            <div class="contents sm:flex sm:items-center sm:gap-2 lg:flex-col lg:items-stretch">
+                <select id="siteSelect" aria-label="현장 선택" class="w-full sm:w-auto lg:w-full min-w-0 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 truncate"></select>
+                <select id="userProfileSelect" aria-label="작업자 프로필" class="w-full sm:w-auto lg:w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 truncate"></select>
             </div>
-            <!-- 관리자 전용 도구 바 (모바일에서는 3행으로 깔끔하게 분리되어 위 컨트롤 위치를 밀지 않음) -->
-            <div id="adminHeaderTools" class="hidden col-span-2 grid grid-cols-2 sm:flex items-center gap-1.5">
-                <button type="button" id="btnAddSite" class="w-full sm:w-auto px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap">+ 현장 추가</button>
-                <button type="button" id="btnManageUsers" class="w-full sm:w-auto px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-xs font-bold text-indigo-700 whitespace-nowrap">+ 인원 관리</button>
+            <div id="adminHeaderTools" class="hidden col-span-2 grid grid-cols-2 sm:flex lg:grid lg:grid-cols-2 items-center gap-1.5">
+                <button type="button" id="btnAddSite" class="w-full sm:w-auto lg:w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap">+ 현장 추가</button>
+                <button type="button" id="btnManageUsers" class="w-full sm:w-auto lg:w-full px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-xs font-bold text-indigo-700 whitespace-nowrap">+ 인원 관리</button>
             </div>
         </div>
 
@@ -252,7 +287,7 @@
     </div>
 </header>
 
-<main class="max-w-6xl mx-auto px-3 sm:px-5 pt-4 space-y-4">
+<main id="appMain" class="max-w-6xl mx-auto px-3 sm:px-5 pt-4 space-y-4">
 
     <!-- 글로벌 UWB 근접 경고 배너 -->
     <div id="uwbGlobalAlert" class="hidden rounded-xl bg-rose-600 text-white p-3.5 shadow-md flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:bg-rose-700 transition">
@@ -328,6 +363,53 @@
                 </div>
             </div>
         </div>
+
+        <!-- 3단계: 기간별 신고 추이 & 평균 조치 소요시간 안전 리포트 차트 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-sm sm:text-base font-bold text-slate-900">안전 리포트 · 기간별 추이 및 조치 소요시간</h3>
+                    <p class="text-xs text-slate-500">선택한 현장의 일별 신고·완료 추이와 위험유형별 평균 조치 리드타임을 자동 집계합니다.</p>
+                </div>
+                <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" id="chartRangeGroup">
+                    <button type="button" data-days="7" class="chart-range-btn px-2.5 py-1 rounded-md text-xs font-bold bg-slate-900 text-white">7일</button>
+                    <button type="button" data-days="14" class="chart-range-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900">14일</button>
+                    <button type="button" data-days="30" class="chart-range-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900">30일</button>
+                </div>
+            </div>
+
+            <!-- 조치 소요시간 요약 3칸 -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <div class="rounded-xl bg-blue-50/70 border border-blue-200 p-3">
+                    <div class="text-[11px] font-semibold text-blue-700">평균 조치 소요시간</div>
+                    <div id="kpiAvgResolveTime" class="text-base sm:text-lg font-extrabold text-blue-900 mt-0.5">-</div>
+                </div>
+                <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3">
+                    <div class="text-[11px] font-semibold text-emerald-700">최단 조치시간</div>
+                    <div id="kpiMinResolveTime" class="text-base sm:text-lg font-extrabold text-emerald-900 mt-0.5">-</div>
+                </div>
+                <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3">
+                    <div class="text-[11px] font-semibold text-amber-700">최장 조치시간</div>
+                    <div id="kpiMaxResolveTime" class="text-base sm:text-lg font-extrabold text-amber-900 mt-0.5">-</div>
+                </div>
+            </div>
+
+            <!-- 2단 반응형 차트 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 space-y-2">
+                    <div class="text-xs font-bold text-slate-800">일별 신고 접수 vs 조치 완료 추이</div>
+                    <div class="relative h-56">
+                        <canvas id="trendChartCanvas"></canvas>
+                    </div>
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 space-y-2">
+                    <div class="text-xs font-bold text-slate-800">위험유형별 평균 조치 소요시간 (분)</div>
+                    <div class="relative h-56">
+                        <canvas id="resolveTimeChartCanvas"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
     </section>
 
     <!-- =========================================================
@@ -395,45 +477,48 @@
                 </div>
             </div>
 
-            <!-- 평면도 -->
-            <div class="floorplan-stage">
-                <div id="reportFloorplanBg" class="floorplan-bg"></div>
-                <div id="sectorFloorplanCells" class="floorplan-overlay"></div>
-            </div>
-
-            <!-- 위험 유형 & 우선순위 -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label for="hazardSelect" class="block text-xs font-semibold text-slate-600 mb-1">③ 위험 유형</label>
-                    <select id="hazardSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"></select>
+            <!-- 모바일: 세로 스택 / 데스크탑(xl): 좌측 평면도 + 우측 신고 입력 2단 스플릿 -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+                <div class="xl:col-span-7">
+                    <div class="floorplan-stage">
+                        <div id="reportFloorplanBg" class="floorplan-bg"></div>
+                        <div id="sectorFloorplanCells" class="floorplan-overlay"></div>
+                    </div>
                 </div>
-                <div>
-                    <label for="prioritySelect" class="block text-xs font-semibold text-slate-600 mb-1">위험 우선순위 (심각도)</label>
-                    <select id="prioritySelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">
-                        <option value="높음">높음 — 즉각 통제·조치 필요</option>
-                        <option value="보통" selected>보통 — 당일 정리·개선 필요</option>
-                        <option value="낮음">낮음 — 상시 점검 항목</option>
-                    </select>
+                <div class="xl:col-span-5 space-y-3.5 xl:bg-slate-50/70 xl:p-4 xl:rounded-xl xl:border xl:border-slate-200">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-3">
+                        <div>
+                            <label for="hazardSelect" class="block text-xs font-semibold text-slate-600 mb-1">③ 위험 유형</label>
+                            <select id="hazardSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"></select>
+                        </div>
+                        <div>
+                            <label for="prioritySelect" class="block text-xs font-semibold text-slate-600 mb-1">위험 우선순위 (심각도)</label>
+                            <select id="prioritySelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">
+                                <option value="높음">높음 — 즉각 통제·조치 필요</option>
+                                <option value="보통" selected>보통 — 당일 정리·개선 필요</option>
+                                <option value="낮음">낮음 — 상시 점검 항목</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="hazardDetail" class="block text-xs font-semibold text-slate-600 mb-1">상세 상황 설명</label>
+                        <textarea id="hazardDetail" rows="3" placeholder="예: 철근 잔재물 방치로 통로 협소, 우천으로 바닥 미끄러움 등" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"></textarea>
+                    </div>
+
+                    <div>
+                        <div class="text-xs font-semibold text-slate-600 mb-1.5">④ 조치 전 현장 사진 첨부</div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" id="btnAlbum" class="px-3 py-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold hover:bg-blue-100">앨범에서 선택</button>
+                            <button type="button" id="btnCamera" class="px-3 py-2 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold hover:bg-amber-100">카메라 촬영</button>
+                            <input type="file" id="fileInput" accept="image/*" multiple class="hidden">
+                        </div>
+                        <div id="selectedThumbs" class="flex gap-2 overflow-x-auto mt-2"></div>
+                    </div>
+
+                    <button type="button" id="btnRegister" disabled class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-sm hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed transition">위험 신고 등록하기</button>
                 </div>
             </div>
-
-            <div>
-                <label for="hazardDetail" class="block text-xs font-semibold text-slate-600 mb-1">상세 상황 설명</label>
-                <textarea id="hazardDetail" rows="2" placeholder="예: 철근 잔재물 방치로 통로 협소, 우천으로 바닥 미끄러움 등" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
-            </div>
-
-            <!-- 사진 첨부 -->
-            <div>
-                <div class="text-xs font-semibold text-slate-600 mb-1.5">④ 조치 전 현장 사진 첨부</div>
-                <div class="flex flex-wrap gap-2">
-                    <button type="button" id="btnAlbum" class="px-3 py-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold hover:bg-blue-100">앨범에서 선택</button>
-                    <button type="button" id="btnCamera" class="px-3 py-2 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold hover:bg-amber-100">카메라 촬영</button>
-                    <input type="file" id="fileInput" accept="image/*" multiple class="hidden">
-                </div>
-                <div id="selectedThumbs" class="flex gap-2 overflow-x-auto mt-2"></div>
-            </div>
-
-            <button type="button" id="btnRegister" disabled class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-sm hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed transition">위험 신고 등록하기</button>
         </div>
     </section>
 
@@ -441,7 +526,8 @@
          화면 3: 관리자 히트맵 · 위험유형 통계 · CSV 내보내기
          ========================================================= -->
     <section id="screen-heatmap" class="hidden space-y-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3.5">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+        <div class="xl:col-span-8 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <div class="flex items-center gap-2">
@@ -485,7 +571,7 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="xl:col-span-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4">
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
                 <h3 class="text-sm font-bold text-slate-900 mb-3">위험 유형별 분포 (현재 층)</h3>
                 <div id="hazardStatList" class="space-y-2.5"></div>
@@ -494,6 +580,7 @@
                 <h3 class="text-sm font-bold text-slate-900 mb-3">반복 위험 구역 TOP 5 (현재 현장 전체)</h3>
                 <div id="topSectorsList" class="space-y-2"></div>
             </div>
+        </div>
         </div>
 
         <!-- CSV 내보내기 -->
@@ -532,7 +619,7 @@
                     <button type="button" data-status="완료" class="action-filter-btn px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">완료</button>
                 </div>
             </div>
-            <div id="actionList" class="space-y-3"></div>
+            <div id="actionList" class="grid grid-cols-1 xl:grid-cols-2 gap-3"></div>
         </div>
     </section>
 
@@ -568,30 +655,34 @@
                 </div>
             </div>
 
-            <div id="uwbStage" class="floorplan-stage cursor-crosshair">
-                <div id="uwbFloorplanBg" class="floorplan-bg"></div>
-                <div id="uwbCellsOverlay" class="floorplan-overlay"></div>
-                <div id="uwbWorkerRing" class="uwb-worker-ring"></div>
-                <div id="uwbPeersLayer" class="floorplan-overlay" style="pointer-events:none;"></div>
-                <div id="uwbWorkerPin" class="uwb-worker-pin">나</div>
-            </div>
-
-            <!-- 실시간 전 인원 위치 상황판 + 위험 접근 경보 알람 로그 -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold text-slate-900">실시간 전 인원 UWB 위치 상황판</span>
-                        <span id="uwbOnlineCountBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">0명 추적 중</span>
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+                <div class="xl:col-span-8">
+                    <div id="uwbStage" class="floorplan-stage cursor-crosshair">
+                        <div id="uwbFloorplanBg" class="floorplan-bg"></div>
+                        <div id="uwbCellsOverlay" class="floorplan-overlay"></div>
+                        <div id="uwbWorkerRing" class="uwb-worker-ring"></div>
+                        <div id="uwbPeersLayer" class="floorplan-overlay" style="pointer-events:none;"></div>
+                        <div id="uwbWorkerPin" class="uwb-worker-pin">나</div>
                     </div>
-                    <div id="uwbPersonnelBoard" class="space-y-1.5 max-h-52 overflow-y-auto pr-0.5"></div>
                 </div>
 
-                <div class="rounded-xl border border-rose-200 bg-rose-50/40 p-3.5 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold text-rose-800">위험 구역 접근 경보 알람</span>
-                        <button type="button" id="btnClearUwbAlarms" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600 underline">알람 비우기</button>
+                <!-- 모바일: 아래 1~2열 / 데스크탑(xl): 지도 우측 고정 관제 패널 -->
+                <div class="xl:col-span-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-3">
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-900">실시간 전 인원 UWB 위치 상황판</span>
+                            <span id="uwbOnlineCountBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">0명 추적 중</span>
+                        </div>
+                        <div id="uwbPersonnelBoard" class="space-y-1.5 max-h-52 overflow-y-auto pr-0.5"></div>
                     </div>
-                    <div id="uwbAlarmFeed" class="space-y-1.5 max-h-52 overflow-y-auto pr-0.5"></div>
+
+                    <div class="rounded-xl border border-rose-200 bg-rose-50/40 p-3.5 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-rose-800">위험 구역 접근 경보 알람</span>
+                            <button type="button" id="btnClearUwbAlarms" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600 underline">알람 비우기</button>
+                        </div>
+                        <div id="uwbAlarmFeed" class="space-y-1.5 max-h-52 overflow-y-auto pr-0.5"></div>
+                    </div>
                 </div>
             </div>
 
@@ -1143,6 +1234,9 @@
     let uwbAlarmLog = [];
     let html5QrInstance = null;
     let qrScanContext = "auto"; // "zone" | "auto"
+    let chartRangeDays = 7;
+    let trendChartInstance = null;
+    let resolveTimeChartInstance = null;
 
     /* ============================================================
        3. 현장·층별 도면 및 구역 접근 헬퍼
@@ -1819,10 +1913,10 @@
             nav.className = "grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl";
             document.getElementById("tab-home").classList.add("hidden");
             document.getElementById("tab-heatmap").classList.add("hidden");
-            document.getElementById("tab-actions").textContent = "내 신고·확인";
+            document.getElementById("tab-actions").textContent = "내 신고 현황";
             document.getElementById("tab-uwb").textContent = "출입·식권";
-            document.getElementById("actionsScreenTitle").textContent = "내 신고 현황 및 개선 확인";
-            document.getElementById("actionsScreenDesc").textContent = "내가 등록한 위험 신고의 조치 진행 상태를 보고, 완료된 항목의 안전 여부를 최종 확인합니다.";
+            document.getElementById("actionsScreenTitle").textContent = "내 신고 현황";
+            document.getElementById("actionsScreenDesc").textContent = "내가 등록한 위험 신고의 처리 상태와 관리자의 조치 결과를 확인합니다. 개선이 미흡한 경우에만 재신고할 수 있습니다.";
         }
 
         // 관리자 전용 버튼 숨김/표시
@@ -1945,7 +2039,7 @@
         document.getElementById("homeKpiOpen").textContent = `${openCnt}건`;
         document.getElementById("homeKpiOpenDetail").textContent = `접수 ${cRecv} · 확인 ${cConf} · 조치중 ${cProg}`;
         document.getElementById("homeKpiRate").textContent = `${rate}%`;
-        document.getElementById("homeKpiVerified").textContent = `작업자 개선확인 ${verifiedCnt}건`;
+        document.getElementById("homeKpiVerified").textContent = `관리자 종결 ${cDone}건 / 전체 ${list.length}건`;
         document.getElementById("homeKpiRepeat").textContent = `${repeatZones.length}곳`;
         document.getElementById("homeKpiUncertain").textContent = `${uncertainCnt}건`;
 
@@ -2004,6 +2098,147 @@
                 `;
                 item.addEventListener("click", () => openSectorModal(r.floorId, r.sectorId));
                 priBox.appendChild(item);
+            });
+        }
+
+        renderSafetyReportCharts(list);
+    }
+
+    function formatDurationMinutes(mins) {
+        if (mins === null || mins === undefined || isNaN(mins)) return "-";
+        const rounded = Math.max(1, Math.round(mins));
+        if (rounded < 60) return `${rounded}분`;
+        const h = Math.floor(rounded / 60);
+        const m = rounded % 60;
+        return m === 0 ? `${h}시간` : `${h}시간 ${m}분`;
+    }
+
+    function renderSafetyReportCharts(siteReports) {
+        // 1) 조치 소요시간 KPI 계산
+        const durations = [];
+        const byType = {};
+        siteReports.forEach((r) => {
+            if (r.status === "완료" && r.date && r.resolvedAt) {
+                const diffMin = (new Date(r.resolvedAt).getTime() - new Date(r.date).getTime()) / 60000;
+                if (isFinite(diffMin) && diffMin >= 0) {
+                    durations.push(diffMin);
+                    if (!byType[r.hazardType]) byType[r.hazardType] = [];
+                    byType[r.hazardType].push(diffMin);
+                }
+            }
+        });
+
+        if (durations.length > 0) {
+            const avg = durations.reduce((a, b) => a + b, 0) / durations.length;
+            document.getElementById("kpiAvgResolveTime").textContent = formatDurationMinutes(avg);
+            document.getElementById("kpiMinResolveTime").textContent = formatDurationMinutes(Math.min(...durations));
+            document.getElementById("kpiMaxResolveTime").textContent = formatDurationMinutes(Math.max(...durations));
+        } else {
+            document.getElementById("kpiAvgResolveTime").textContent = "-";
+            document.getElementById("kpiMinResolveTime").textContent = "-";
+            document.getElementById("kpiMaxResolveTime").textContent = "-";
+        }
+
+        if (!window.Chart) return;
+        const homeSec = document.getElementById("screen-home");
+        if (homeSec && homeSec.classList.contains("hidden")) return;
+
+        // 2) 일별 신고 vs 완료 추이 데이터 생성
+        const labels = [];
+        const dayKeys = [];
+        const now = new Date();
+        for (let i = chartRangeDays - 1; i >= 0; i--) {
+            const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+            const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+            dayKeys.push(k);
+            labels.push(`${d.getMonth() + 1}/${d.getDate()}`);
+        }
+        const reportedMap = {};
+        const resolvedMap = {};
+        dayKeys.forEach((k) => { reportedMap[k] = 0; resolvedMap[k] = 0; });
+
+        siteReports.forEach((r) => {
+            if (r.date) {
+                const d = new Date(r.date);
+                const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+                if (reportedMap[k] !== undefined) reportedMap[k] += 1;
+            }
+            if (r.status === "완료" && r.resolvedAt) {
+                const d = new Date(r.resolvedAt);
+                const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+                if (resolvedMap[k] !== undefined) resolvedMap[k] += 1;
+            }
+        });
+
+        const trendCanvas = document.getElementById("trendChartCanvas");
+        if (trendCanvas) {
+            if (trendChartInstance) trendChartInstance.destroy();
+            trendChartInstance = new window.Chart(trendCanvas.getContext("2d"), {
+                type: "bar",
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            type: "bar",
+                            label: "신규 신고",
+                            data: dayKeys.map((k) => reportedMap[k]),
+                            backgroundColor: "rgba(59, 130, 246, 0.72)",
+                            borderRadius: 5,
+                            maxBarThickness: 26
+                        },
+                        {
+                            type: "line",
+                            label: "조치 완료",
+                            data: dayKeys.map((k) => resolvedMap[k]),
+                            borderColor: "#10b981",
+                            backgroundColor: "rgba(16, 185, 129, 0.15)",
+                            borderWidth: 2.5,
+                            tension: 0.3,
+                            pointRadius: 3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0, font: { size: 10 } } },
+                        x: { ticks: { font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        // 3) 위험유형별 평균 조치 소요시간 (분) 가로 막대 차트
+        const typeLabels = Object.keys(byType);
+        const typeAvgs = typeLabels.map((t) => Math.round(byType[t].reduce((a, b) => a + b, 0) / byType[t].length));
+
+        const timeCanvas = document.getElementById("resolveTimeChartCanvas");
+        if (timeCanvas) {
+            if (resolveTimeChartInstance) resolveTimeChartInstance.destroy();
+            resolveTimeChartInstance = new window.Chart(timeCanvas.getContext("2d"), {
+                type: "bar",
+                data: {
+                    labels: typeLabels.length > 0 ? typeLabels : ["완료 데이터 없음"],
+                    datasets: [{
+                        label: "평균 소요시간 (분)",
+                        data: typeLabels.length > 0 ? typeAvgs : [0],
+                        backgroundColor: typeLabels.length > 0 ? "rgba(245, 158, 11, 0.8)" : "rgba(203, 213, 225, 0.6)",
+                        borderRadius: 6,
+                        maxBarThickness: 24
+                    }]
+                },
+                options: {
+                    indexAxis: "y",
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { beginAtZero: true, ticks: { font: { size: 10 } } },
+                        y: { ticks: { font: { size: 11 } } }
+                    }
+                }
             });
         }
     }
@@ -2315,18 +2550,24 @@
                 btnGroup.appendChild(makeSmallBtn("재오픈", "bg-slate-200 hover:bg-slate-300 text-slate-700", () => advanceStatus(report.id, "접수")));
             }
         } else {
-            if (report.status === "완료" && !report.workerVerified) {
-                btnGroup.appendChild(makeSmallBtn("작업자 개선 확인", "bg-indigo-600 hover:bg-indigo-700 text-white", () => {
-                    report.workerVerified = true;
-                    report.history.push({ status: "작업자 확인", at: new Date().toISOString(), by: `${getCurrentUser().name} (${getCurrentUser().team})` });
-                    saveState(); refreshAll();
-                    if (activeSectorModal) openSectorModal(activeSectorModal.floorId, activeSectorModal.sectorId);
-                    showToast("현장 개선 확인이 완료되었습니다.", "emerald");
+            if (report.status === "완료") {
+                btnGroup.appendChild(makeSmallBtn("미흡 시 재신고", "bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300", () => {
+                    const fIdx = FLOORS.findIndex((f) => f.id === report.floorId);
+                    if (fIdx >= 0) syncFloor(fIdx);
+                    selectedSectorId = report.sectorId;
+                    const hSel = document.getElementById("hazardSelect");
+                    if (hSel) hSel.value = report.hazardType;
+                    document.getElementById("hazardDetail").value = `[재신고] 이전 조치(${report.locationCode}) 이후 잔여 위험 확인: `;
+                    if (activeSectorModal) closeSectorModal();
+                    setTab("report");
+                    updateReportLocationUI();
+                    renderSectorSelector();
+                    showToast(`${report.floorName} ${report.sectorId} 구역 재신고 화면으로 이동했습니다.`, "amber");
                 }));
-            } else if (report.status !== "완료") {
+            } else {
                 const note = document.createElement("span");
                 note.className = "text-[11px] text-slate-400 font-medium";
-                note.textContent = "관리자 조치 대기/진행 중";
+                note.textContent = "관리자 확인·조치 진행 중";
                 btnGroup.appendChild(note);
             }
         }
@@ -2339,7 +2580,7 @@
             doneBox.innerHTML = `
                 <div class="flex items-center justify-between">
                     <span class="font-bold">조치 완료 (${fmtDate(report.resolvedAt)})</span>
-                    ${report.workerVerified ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">작업자 안전 확인됨</span>` : `<span class="text-[10px] text-amber-700 font-semibold">작업자 확인 대기</span>`}
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">관리자 종결 완료</span>
                 </div>
                 <div>${report.resolveMemo || "위험 요소 제거 완료"}</div>
             `;
@@ -3704,6 +3945,18 @@
             new QRCode(box, { text: `PASS:${worker}`, width: 100, height: 100 });
             document.getElementById("mealStatus").textContent = `내 출입 QR (${worker})`;
             showToast(`${worker} 출입용 QR이 표시되었습니다.`, "slate");
+        });
+
+        document.querySelectorAll(".chart-range-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                chartRangeDays = parseInt(btn.dataset.days, 10) || 7;
+                document.querySelectorAll(".chart-range-btn").forEach((b) => {
+                    b.className = parseInt(b.dataset.days, 10) === chartRangeDays
+                        ? "chart-range-btn px-2.5 py-1 rounded-md text-xs font-bold bg-slate-900 text-white"
+                        : "chart-range-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900";
+                });
+                renderSafetyReportCharts(getSiteReports());
+            });
         });
 
         applyUrlQrAutoSelect();
