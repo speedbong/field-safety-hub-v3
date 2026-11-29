@@ -1154,17 +1154,22 @@
     }
 
     function getSiteFloors(siteId = appState.siteId) {
-        const metaKey = `__FLOORS__${siteId}`;
-        const meta = appState.floorConfigs && appState.floorConfigs[metaKey];
+        const metaKey = `${siteId}__FLOORS`;
+        const legacyKey = `__FLOORS__${siteId}`;
+        const meta = appState.floorConfigs && (appState.floorConfigs[metaKey] || appState.floorConfigs[legacyKey]);
         if (meta && Array.isArray(meta.sectors) && meta.sectors.length > 0) {
             return meta.sectors;
         }
-        return DEFAULT_FLOORS.map((f) => ({ ...f }));
+        if (siteId === "SITE-PRACTICE") {
+            return DEFAULT_FLOORS.map((f) => ({ ...f }));
+        }
+        return [makeGroundFloorObj(1)];
     }
 
     function setSiteFloors(siteId, floorsArr) {
         if (!appState.floorConfigs) appState.floorConfigs = {};
-        appState.floorConfigs[`__FLOORS__${siteId}`] = {
+        delete appState.floorConfigs[`__FLOORS__${siteId}`];
+        appState.floorConfigs[`${siteId}__FLOORS`] = {
             imageDataUrl: null,
             sectors: floorsArr,
             isCustomLayout: true
@@ -1816,7 +1821,9 @@
                 await sbClient.from("fsh_users").upsert(appState.users.map((u) => ({ id: u.id, name: u.name, team: u.team, role: u.role })));
             }
             const cfgRows = Object.entries(appState.floorConfigs || {}).map(([key, c]) => {
-                const [site_id, floor_id] = key.split("__");
+                const parts = key.split("__").filter(Boolean);
+                const site_id = parts[0] || appState.siteId;
+                const floor_id = parts[1] || "1F";
                 return {
                     key, site_id, floor_id,
                     image_data_url: c.imageDataUrl || null,
@@ -3848,7 +3855,7 @@
             selectedSectorId = null;
             uwbSuggested = null;
             document.getElementById("uwbSuggestionBox").classList.add("hidden");
-            selectedFloorIndex = getSiteFloors().length - 1;
+            selectedFloorIndex = isPracticeSite(appState.siteId) ? getSiteFloors().length - 1 : 0;
             renderAllFloorSelects();
             saveState();
             refreshAll();
@@ -3858,6 +3865,8 @@
         // 새 현장 추가 모달
         document.getElementById("btnAddSite").addEventListener("click", () => {
             document.getElementById("newSiteNameInput").value = "";
+            document.getElementById("newSiteFloorsInput").value = "1";
+            document.getElementById("newSiteBasementsInput").value = "0";
             document.getElementById("addSiteModal").classList.remove("hidden");
         });
         const closeAddSite = () => document.getElementById("addSiteModal").classList.add("hidden");
