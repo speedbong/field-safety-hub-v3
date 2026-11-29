@@ -14,6 +14,7 @@
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
         body {
@@ -30,6 +31,9 @@
             border-radius: 14px;
             overflow: hidden;
             user-select: none;
+            touch-action: pan-y;
+        }
+        #planEditorStage.draw-active {
             touch-action: none;
         }
         .floorplan-bg, .floorplan-overlay {
@@ -337,6 +341,7 @@
                     <p class="text-xs text-slate-500">현재 현장·층에 등록된 도면과 구역을 기준으로 신고하며, 도면이 다르면 바로 변경할 수 있습니다.</p>
                 </div>
                 <div class="flex flex-wrap gap-1.5">
+                    <button type="button" id="btnScanZoneQR" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 shadow-xs">구역 QR 스캔</button>
                     <button type="button" id="btnSimulateUwbFix" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 shadow-xs">UWB 자동 측위 불러오기</button>
                     <button type="button" id="btnOpenPlanMgrReport" class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-300 text-xs font-bold hover:bg-amber-100">이 층 도면·구역 설정</button>
                     <label id="btnQuickUploadPlanWrap" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold hover:bg-slate-200 cursor-pointer">
@@ -632,6 +637,8 @@
             </div>
 
             <div class="flex flex-wrap gap-2">
+                <button type="button" id="btnShowMyPassQR" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">내 출입 QR 보기</button>
+                <button type="button" id="btnScanCameraQR" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 shadow-xs">카메라 QR 스캔</button>
                 <button type="button" id="btnMockEntryIn" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">입장 스캔</button>
                 <button type="button" id="btnMockEntryOut" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">퇴장 스캔</button>
                 <button type="button" id="btnMealQR" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">오늘 식권 발급 (1일 1회)</button>
@@ -877,6 +884,58 @@
     </div>
 </div>
 
+<!-- 모달: 실시간 카메라 QR 스캐너 (구역 자동 인식 · 출입 · 식권 통합) -->
+<div id="qrScannerModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+            <div>
+                <h3 id="qrScannerTitle" class="text-sm font-bold text-slate-900">카메라 QR 코드 스캔</h3>
+                <p id="qrScannerSub" class="text-[11px] text-slate-500">구역 QR, 출입 QR(PASS:), 식권 QR(MEAL-)을 자동 판별합니다.</p>
+            </div>
+            <button type="button" id="btnCloseQrScanner" class="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm">✕</button>
+        </div>
+
+        <div class="p-4 space-y-3 overflow-y-auto">
+            <!-- 카메라 뷰포트 -->
+            <div class="rounded-xl overflow-hidden bg-slate-900 border border-slate-300 relative min-h-[220px] flex items-center justify-center">
+                <div id="qrReaderViewport" class="w-full"></div>
+                <div id="qrCameraFallbackMsg" class="hidden p-4 text-center text-xs text-slate-300 space-y-1.5">
+                    <div class="font-bold text-white">카메라를 열 수 없습니다</div>
+                    <p>HTTPS 환경(GitHub Pages)의 스마트폰 브라우저에서 카메라 권한을 허용하면 실시간 스캔이 동작합니다. 아래의 이미지 스캔이나 코드 직접 입력으로 지금 바로 테스트할 수 있습니다.</p>
+                </div>
+            </div>
+
+            <!-- 이미지 파일 스캔 & 수동 코드 테스트 -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-700">보조 스캔 / 테스트</span>
+                    <label class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">
+                        QR 이미지 파일 스캔
+                        <input type="file" id="qrImageFileInput" accept="image/*" class="hidden">
+                    </label>
+                </div>
+                <div class="flex gap-1.5">
+                    <input type="text" id="qrManualCodeInput" placeholder="예: ZONE:6F:G-3 또는 PASS:홍길동 (철근팀)" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                    <button type="button" id="btnRunManualQr" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 whitespace-nowrap">인식 실행</button>
+                </div>
+            </div>
+
+            <!-- 현장 부착용 구역 QR 생성 (테스트·출력용) -->
+            <div class="rounded-xl border border-blue-200 bg-blue-50/60 p-3 flex items-center justify-between gap-3">
+                <div class="space-y-1 min-w-0">
+                    <div class="text-xs font-bold text-blue-900">현재 층 구역 QR 스티커 미리보기</div>
+                    <div class="flex items-center gap-1.5">
+                        <select id="zoneQrSectorSelect" class="rounded-lg border border-blue-300 bg-white px-2 py-1 text-xs font-semibold"></select>
+                        <button type="button" id="btnGenZoneQrPreview" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-bold hover:bg-blue-700">QR 생성</button>
+                    </div>
+                    <div id="zoneQrCodeText" class="text-[10px] font-mono text-blue-700 truncate"></div>
+                </div>
+                <div id="zoneQrPreviewBox" class="p-1.5 bg-white rounded-lg border border-blue-200 min-w-[78px] min-h-[78px] flex items-center justify-center text-[10px] text-slate-400 shrink-0">미리보기</div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- 모달: 관리자 모드 4자리 PIN 잠금 해제 -->
 <div id="adminPinModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-xs rounded-2xl shadow-2xl overflow-hidden">
@@ -917,6 +976,7 @@
     // =====================================================================
     const SUPABASE_URL = "https://wsppsyoijrxrkfunocrh.supabase.co/rest/v1/";
     const SUPABASE_ANON_KEY = "sb_publishable_JiuXgxJa6NjKTrj-Nshg-Q_ojcQFOPs";
+    const SUPABASE_STORAGE_BUCKET = "fsh-media";
 
     let sbClient = null;
     let sbConnected = false;
@@ -1081,6 +1141,8 @@
     let exposureStats = { dangerSec: 0, lostSec: 0, safeSec: 0, zoneSeconds: {} };
     let uwbPersonnelPositions = {}; // { userId: { x, y, vx, vy, dangerSec, lastAlertKey } }
     let uwbAlarmLog = [];
+    let html5QrInstance = null;
+    let qrScanContext = "auto"; // "zone" | "auto"
 
     /* ============================================================
        3. 현장·층별 도면 및 구역 접근 헬퍼
@@ -1195,6 +1257,33 @@
             locationMeta: row.location_meta || null,
             history: Array.isArray(row.history) ? row.history : []
         };
+    }
+
+    function dataUrlToBlob(dataUrl) {
+        const parts = dataUrl.split(",");
+        const mimeMatch = parts[0].match(/:(.*?);/);
+        const mime = mimeMatch ? mimeMatch[1] : "image/jpeg";
+        const bin = atob(parts[1]);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        return new Blob([arr], { type: mime });
+    }
+
+    async function uploadMediaToStorage(dataUrl, folder) {
+        if (!dataUrl || !dataUrl.startsWith("data:image/")) return dataUrl;
+        if (!sbClient || !sbConnected) return dataUrl;
+        try {
+            const blob = dataUrlToBlob(dataUrl);
+            const filePath = `${folder}/${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}.jpg`;
+            const { error } = await sbClient.storage
+                .from(SUPABASE_STORAGE_BUCKET)
+                .upload(filePath, blob, { contentType: "image/jpeg", upsert: true });
+            if (error) return dataUrl;
+            const { data } = sbClient.storage.from(SUPABASE_STORAGE_BUCKET).getPublicUrl(filePath);
+            return (data && data.publicUrl) ? data.publicUrl : dataUrl;
+        } catch (err) {
+            return dataUrl;
+        }
     }
 
     async function pushFullStateToSupabase() {
@@ -1581,11 +1670,11 @@
         if (isDrawMode) {
             btn.textContent = "직접 구역 그리기: ON";
             btn.className = "px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold shadow-sm";
-            stage.classList.add("cursor-crosshair");
+            stage.classList.add("cursor-crosshair", "draw-active");
         } else {
             btn.textContent = "직접 구역 그리기: OFF";
             btn.className = "px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700";
-            stage.classList.remove("cursor-crosshair");
+            stage.classList.remove("cursor-crosshair", "draw-active");
         }
     }
 
@@ -2795,6 +2884,182 @@
         renderQrMini();
     }
 
+    /* ============================================================
+       14-B. 실제 카메라 QR 코드 스캐너 & 통합 코드 해석
+       ============================================================ */
+    async function stopQrCamera() {
+        if (html5QrInstance) {
+            try {
+                const state = html5QrInstance.getState ? html5QrInstance.getState() : 2;
+                if (state === 2) await html5QrInstance.stop();
+            } catch (e) {}
+            try { html5QrInstance.clear(); } catch (e) {}
+            html5QrInstance = null;
+        }
+    }
+
+    function populateZoneQrSelect() {
+        const floor = FLOORS[selectedFloorIndex];
+        const cfg = getFloorConfig(appState.siteId, floor.id);
+        const sel = document.getElementById("zoneQrSectorSelect");
+        if (!sel) return;
+        sel.innerHTML = "";
+        cfg.sectors.forEach((sec) => {
+            const opt = document.createElement("option");
+            opt.value = sec.id;
+            opt.textContent = `${floor.name} ${sec.id}`;
+            sel.appendChild(opt);
+        });
+    }
+
+    function renderZoneQrSticker() {
+        const floor = FLOORS[selectedFloorIndex];
+        const secId = document.getElementById("zoneQrSectorSelect").value;
+        if (!secId) return;
+        const code = `ZONE:${floor.id}:${secId}`;
+        const box = document.getElementById("zoneQrPreviewBox");
+        box.innerHTML = "";
+        new QRCode(box, { text: code, width: 68, height: 68 });
+        document.getElementById("zoneQrCodeText").textContent = code;
+    }
+
+    async function openQrScannerModal(context = "auto") {
+        qrScanContext = context;
+        document.getElementById("qrScannerTitle").textContent = context === "zone"
+            ? "구역 QR 카메라 스캔 (자동 위치 인식)"
+            : "카메라 QR 스캔 (출입 · 식권 · 구역)";
+        document.getElementById("qrCameraFallbackMsg").classList.add("hidden");
+        document.getElementById("qrManualCodeInput").value = "";
+        populateZoneQrSelect();
+        renderZoneQrSticker();
+        document.getElementById("qrScannerModal").classList.remove("hidden");
+
+        await stopQrCamera();
+        if (!window.Html5Qrcode) {
+            document.getElementById("qrCameraFallbackMsg").classList.remove("hidden");
+            return;
+        }
+        try {
+            html5QrInstance = new window.Html5Qrcode("qrReaderViewport");
+            await html5QrInstance.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: { width: 210, height: 210 } },
+                (decodedText) => {
+                    handleScannedQrText(decodedText);
+                },
+                () => {}
+            );
+        } catch (err) {
+            document.getElementById("qrCameraFallbackMsg").classList.remove("hidden");
+        }
+    }
+
+    async function closeQrScannerModal() {
+        await stopQrCamera();
+        document.getElementById("qrScannerModal").classList.add("hidden");
+    }
+
+    function parseZoneFromQr(text) {
+        const raw = String(text || "").trim();
+        // 1) URL 파라미터 형태: ...?floor=6F&sector=G-3
+        try {
+            if (raw.startsWith("http://") || raw.startsWith("https://") || raw.includes("?floor=")) {
+                const u = new URL(raw.startsWith("http") ? raw : "https://example.com/" + raw);
+                const f = u.searchParams.get("floor");
+                const sec = u.searchParams.get("sector");
+                if (f && sec) return { floorId: f.toUpperCase(), sectorId: sec.toUpperCase() };
+            }
+        } catch (e) {}
+        // 2) ZONE:6F:G-3 형태
+        const m1 = raw.match(/^ZONE:([A-Z0-9]+):([A-Z0-9-]+)$/i);
+        if (m1) return { floorId: m1[1].toUpperCase(), sectorId: m1[2].toUpperCase() };
+        // 3) 6F-G-3 형태
+        const m2 = raw.match(/^([0-9]+F)-([A-Z]+-[0-9]+)$/i);
+        if (m2) return { floorId: m2[1].toUpperCase(), sectorId: m2[2].toUpperCase() };
+        return null;
+    }
+
+    async function handleScannedQrText(decodedText) {
+        const text = String(decodedText || "").trim();
+        if (!text) return;
+
+        // 1. 구역 QR 처리
+        const zone = parseZoneFromQr(text);
+        if (zone) {
+            const fIdx = FLOORS.findIndex((f) => f.id === zone.floorId);
+            if (fIdx >= 0) {
+                await closeQrScannerModal();
+                syncFloor(fIdx);
+                const cfg = getFloorConfig(appState.siteId, zone.floorId);
+                const exists = cfg.sectors.some((sec) => sec.id === zone.sectorId);
+                selectedSectorId = exists ? zone.sectorId : (cfg.sectors[0] ? cfg.sectors[0].id : null);
+                setTab("report");
+                updateReportLocationUI();
+                renderSectorSelector();
+                showToast(`구역 QR 인식 완료: ${FLOORS[fIdx].name} ${selectedSectorId} 구역`, "emerald");
+                return;
+            }
+        }
+
+        // 2. 출입 QR 처리 (PASS:홍길동 (철근팀))
+        if (text.toUpperCase().startsWith("PASS:")) {
+            const workerName = text.slice(5).trim();
+            if (workerName) {
+                await closeQrScannerModal();
+                const inside = getActiveWorkers().includes(workerName);
+                const nextType = inside ? "퇴장" : "입장";
+                appState.entryLogs.unshift({
+                    id: genId(), siteId: appState.siteId, worker: workerName,
+                    time: new Date().toISOString(), type: nextType
+                });
+                saveState();
+                renderQrMini();
+                showToast(`출입 QR 스캔 완료: ${workerName} → ${nextType} 처리`, nextType === "입장" ? "emerald" : "slate");
+                return;
+            }
+        }
+
+        // 3. 식권 QR 처리 (MEAL-YYYYMMDD-XXXX)
+        if (text.toUpperCase().startsWith("MEAL-")) {
+            const ticket = getSiteMeals().find((m) => m.token.toUpperCase() === text.toUpperCase());
+            await closeQrScannerModal();
+            if (!ticket) {
+                showToast(`등록되지 않은 식권 코드입니다 (${text})`, "amber");
+                return;
+            }
+            if (ticket.used) {
+                showToast(`이미 사용 완료된 식권입니다! (${ticket.worker}) 중복 사용 차단`, "rose");
+                return;
+            }
+            ticket.used = true;
+            saveState();
+            renderQrMini();
+            showToast(`식권 QR 확인 완료: ${ticket.worker} 사용 처리됨`, "emerald");
+            return;
+        }
+
+        showToast(`인식된 QR(${text.slice(0, 28)})이 구역·출입·식권 형식이 아닙니다.`, "amber");
+    }
+
+    function applyUrlQrAutoSelect() {
+        try {
+            const p = new URLSearchParams(window.location.search);
+            const f = p.get("floor");
+            const sec = p.get("sector");
+            if (f && sec) {
+                const idx = FLOORS.findIndex((item) => item.id.toUpperCase() === f.toUpperCase());
+                if (idx >= 0) {
+                    syncFloor(idx);
+                    selectedSectorId = sec.toUpperCase();
+                    setTab("report");
+                    updateReportLocationUI();
+                    renderSectorSelector();
+                    showToast(`QR 링크 인식: ${FLOORS[idx].name} ${selectedSectorId} 자동 선택`, "blue");
+                }
+            }
+        } catch (e) {}
+    }
+
     function initApp() {
         loadState();
         renderSiteSelect();
@@ -2972,9 +3237,12 @@
         document.getElementById("planMgrFileInput").addEventListener("change", async (e) => {
             const f = e.target.files && e.target.files[0];
             if (!f) return;
-            planDraft.imageDataUrl = await compressImage(f, 1100, 0.78);
+            const compressed = await compressImage(f, 1100, 0.78);
+            const floor = FLOORS[selectedFloorIndex];
+            planDraft.imageDataUrl = await uploadMediaToStorage(compressed, `floorplans/${appState.siteId}/${floor.id}`);
             renderPlanEditorStage();
-            showToast("새 도면 이미지가 미리보기에 로드되었습니다.", "blue");
+            const isCloud = planDraft.imageDataUrl.startsWith("http");
+            showToast(isCloud ? "도면이 Supabase Storage에 업로드되었습니다." : "새 도면 이미지가 미리보기에 로드되었습니다.", isCloud ? "emerald" : "blue");
             e.target.value = "";
         });
 
@@ -3150,11 +3418,13 @@
             if (!f) return;
             const floor = FLOORS[selectedFloorIndex];
             const curCfg = getFloorConfig(appState.siteId, floor.id);
-            const imgData = await compressImage(f, 1100, 0.78);
-            setFloorConfig(appState.siteId, floor.id, imgData, curCfg.sectors, curCfg.isCustomLayout);
+            const compressed = await compressImage(f, 1100, 0.78);
+            const imgUrl = await uploadMediaToStorage(compressed, `floorplans/${appState.siteId}/${floor.id}`);
+            setFloorConfig(appState.siteId, floor.id, imgUrl, curCfg.sectors, curCfg.isCustomLayout);
             saveState();
             refreshAll();
-            showToast(`${getCurrentSite().name} ${floor.name} 도면이 변경되었습니다. 구역 조정이 필요하면 '도면·구역 설정'을 누르세요.`, "emerald");
+            const isCloud = imgUrl.startsWith("http");
+            showToast(isCloud ? `${floor.name} 도면이 Supabase Storage에 저장되었습니다.` : `${getCurrentSite().name} ${floor.name} 도면이 변경되었습니다.`, "emerald");
             e.target.value = "";
         });
 
@@ -3164,7 +3434,10 @@
         document.getElementById("btnCamera").addEventListener("click", () => { fileInput.setAttribute("capture", "environment"); fileInput.click(); });
         fileInput.addEventListener("change", async (e) => {
             for (const f of Array.from(e.target.files || [])) {
-                if (f.type.startsWith("image/")) selectedImages.push(await compressImage(f, 720));
+                if (!f.type.startsWith("image/")) continue;
+                const compressed = await compressImage(f, 720);
+                const storedUrl = await uploadMediaToStorage(compressed, `reports/${appState.siteId}`);
+                selectedImages.push(storedUrl);
             }
             renderSelectedThumbs();
             fileInput.value = "";
@@ -3256,7 +3529,8 @@
         document.getElementById("resolvePhotoInput").addEventListener("change", async (e) => {
             const f = e.target.files && e.target.files[0];
             if (!f) return;
-            resolveTempPhoto = await compressImage(f, 720);
+            const compressed = await compressImage(f, 720);
+            resolveTempPhoto = await uploadMediaToStorage(compressed, `resolved/${appState.siteId}`);
             document.getElementById("resolvePhotoPreview").innerHTML = `<img src="${resolveTempPhoto}" alt="조치후" class="w-20 h-20 object-cover rounded-lg border border-slate-200">`;
         });
         document.getElementById("btnConfirmResolve").addEventListener("click", () => {
@@ -3393,6 +3667,46 @@
 
         renderHeatmapChips();
         setRole(ADMIN_PIN_ENABLED ? "worker" : (appState.role || "worker"), true);
+        // 실제 카메라 QR 스캐너 이벤트 연결
+        document.getElementById("btnScanZoneQR").addEventListener("click", () => openQrScannerModal("zone"));
+        document.getElementById("btnScanCameraQR").addEventListener("click", () => openQrScannerModal("auto"));
+        document.getElementById("btnCloseQrScanner").addEventListener("click", closeQrScannerModal);
+        document.getElementById("qrScannerModal").addEventListener("click", (e) => {
+            if (e.target.id === "qrScannerModal") closeQrScannerModal();
+        });
+        document.getElementById("btnGenZoneQrPreview").addEventListener("click", renderZoneQrSticker);
+        document.getElementById("zoneQrSectorSelect").addEventListener("change", renderZoneQrSticker);
+        document.getElementById("btnRunManualQr").addEventListener("click", () => {
+            const val = document.getElementById("qrManualCodeInput").value.trim();
+            if (!val) { showToast("테스트할 QR 코드를 입력하세요.", "amber"); return; }
+            handleScannedQrText(val);
+        });
+        document.getElementById("qrImageFileInput").addEventListener("change", async (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            if (!window.Html5Qrcode) { showToast("QR 라이브러리가 로드되지 않았습니다.", "amber"); return; }
+            try {
+                await stopQrCamera();
+                const tmpScanner = new window.Html5Qrcode("qrReaderViewport");
+                const decoded = await tmpScanner.scanFile(f, false);
+                try { tmpScanner.clear(); } catch (err) {}
+                handleScannedQrText(decoded);
+            } catch (err) {
+                showToast("이미지에서 QR 코드를 인식하지 못했습니다.", "amber");
+            }
+            e.target.value = "";
+        });
+        document.getElementById("btnShowMyPassQR").addEventListener("click", () => {
+            const u = getCurrentUser();
+            const worker = `${u.name} (${u.team})`;
+            const box = document.getElementById("mealQrBox");
+            box.innerHTML = "";
+            new QRCode(box, { text: `PASS:${worker}`, width: 100, height: 100 });
+            document.getElementById("mealStatus").textContent = `내 출입 QR (${worker})`;
+            showToast(`${worker} 출입용 QR이 표시되었습니다.`, "slate");
+        });
+
+        applyUrlQrAutoSelect();
         initSupabaseRealtime();
     }
 
