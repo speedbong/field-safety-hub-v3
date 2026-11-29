@@ -13,6 +13,7 @@
     <title>Field Safety Hub 3.0 — 현장별·층별 맞춤 도면 안전관리</title>
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
         body {
@@ -211,7 +212,7 @@
                 <div class="min-w-0">
                     <div class="flex items-center gap-1.5">
                         <h1 class="text-sm sm:text-lg font-extrabold text-slate-900 leading-tight truncate">Field Safety Hub 3.0</h1>
-                        <span class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">No-Login Core</span>
+                        <span id="syncStatusBadge" class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">로컬 모드</span>
                     </div>
                     <p class="hidden sm:block text-[11px] text-slate-500">현장별·층별 맞춤 도면 · Closed-Loop 조치 · UWB 위험 노출 분석</p>
                 </div>
@@ -908,6 +909,19 @@
     const ADMIN_PIN_ENABLED = true; // 추후 잠금 해제 시 false로 변경
     const ADMIN_PIN = "0000";
 
+    // =====================================================================
+    // [Supabase 실시간 연동 설정]
+    // Supabase 대시보드 -> Project Settings -> API 에서 아래 2개 값을 붙여넣으면
+    // 여러 기기 간 실시간 동기화(Realtime)가 자동으로 켜집니다.
+    // 비워두면 기존처럼 브라우저 LocalStorage(로컬 모드)로 동작합니다.
+    // =====================================================================
+    const SUPABASE_URL = "https://wsppsyoijrxrkfunocrh.supabase.co/rest/v1/";
+    const SUPABASE_ANON_KEY = "sb_publishable_JiuXgxJa6NjKTrj-Nshg-Q_ojcQFOPs";
+
+    let sbClient = null;
+    let sbConnected = false;
+    let sbSyncTimer = null;
+
     const DEFAULT_SITES = [
         { id: "SITE-PRACTICE", name: "안전관리 실습 현장" },
         { id: "SITE-SONGDO",   name: "송도 A블록 신축현장" },
@@ -1142,11 +1156,174 @@
         return appState.mealLogs.filter((m) => m.siteId === appState.siteId);
     }
 
+    function updateSyncBadge(mode) {
+        const b = document.getElementById("syncStatusBadge");
+        if (!b) return;
+        if (mode === "live") {
+            b.textContent = "실시간 DB 연동";
+            b.className = "inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-300 whitespace-nowrap";
+        } else if (mode === "error") {
+            b.textContent = "DB 연결 오류";
+            b.className = "inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-300 whitespace-nowrap";
+        } else {
+            b.textContent = "로컬 모드";
+            b.className = "inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap";
+        }
+    }
+
+    function reportToDbRow(r) {
+        return {
+            id: r.id, site_id: r.siteId, floor_id: r.floorId, floor_name: r.floorName,
+            sector_id: r.sectorId, sector_name: r.sectorName, location_code: r.locationCode,
+            hazard_type: r.hazardType, priority: r.priority || "보통", hazard_detail: r.hazardDetail || "",
+            reporter: r.reporter || "", assignee: r.assignee || "미지정", status: r.status || "접수",
+            date: r.date, resolved_at: r.resolvedAt || null, resolve_memo: r.resolveMemo || "",
+            resolve_photo: r.resolvePhoto || null, worker_verified: Boolean(r.workerVerified),
+            images: r.images || [], location_meta: r.locationMeta || null, history: r.history || []
+        };
+    }
+
+    function dbRowToReport(row) {
+        return {
+            id: row.id, siteId: row.site_id, floorId: row.floor_id, floorName: row.floor_name,
+            sectorId: row.sector_id, sectorName: row.sector_name, locationCode: row.location_code,
+            hazardType: row.hazard_type, priority: row.priority || "보통", hazardDetail: row.hazard_detail || "",
+            reporter: row.reporter || "", assignee: row.assignee || "미지정", status: row.status || "접수",
+            date: row.date, resolvedAt: row.resolved_at || null, resolveMemo: row.resolve_memo || "",
+            resolvePhoto: row.resolve_photo || null, workerVerified: Boolean(row.worker_verified),
+            images: Array.isArray(row.images) ? row.images : [],
+            locationMeta: row.location_meta || null,
+            history: Array.isArray(row.history) ? row.history : []
+        };
+    }
+
+    async function pushFullStateToSupabase() {
+        if (!sbClient || !sbConnected) return;
+        try {
+            if (appState.sites.length > 0) {
+                await sbClient.from("fsh_sites").upsert(appState.sites.map((s) => ({ id: s.id, name: s.name })));
+            }
+            if (appState.users.length > 0) {
+                await sbClient.from("fsh_users").upsert(appState.users.map((u) => ({ id: u.id, name: u.name, team: u.team, role: u.role })));
+            }
+            const cfgRows = Object.entries(appState.floorConfigs || {}).map(([key, c]) => {
+                const [site_id, floor_id] = key.split("__");
+                return {
+                    key, site_id, floor_id,
+                    image_data_url: c.imageDataUrl || null,
+                    sectors: c.sectors || [],
+                    is_custom_layout: Boolean(c.isCustomLayout),
+                    updated_at: new Date().toISOString()
+                };
+            });
+            if (cfgRows.length > 0) {
+                await sbClient.from("fsh_floor_configs").upsert(cfgRows);
+            }
+            if (appState.reports.length > 0) {
+                await sbClient.from("fsh_reports").upsert(appState.reports.map(reportToDbRow));
+            }
+            if (appState.entryLogs.length > 0) {
+                await sbClient.from("fsh_entry_logs").upsert(appState.entryLogs.map((e) => ({
+                    id: e.id, site_id: e.siteId, worker: e.worker, time: e.time, type: e.type
+                })));
+            }
+            if (appState.mealLogs.length > 0) {
+                await sbClient.from("fsh_meal_logs").upsert(appState.mealLogs.map((m) => ({
+                    id: m.id, site_id: m.siteId, worker: m.worker, day_key: m.dayKey, time: m.time, token: m.token, used: Boolean(m.used)
+                })));
+            }
+        } catch (err) {
+            updateSyncBadge("error");
+        }
+    }
+
+    async function pullAllFromSupabase(showNotice = false) {
+        if (!sbClient) return;
+        try {
+            const [sRes, uRes, cRes, rRes, eRes, mRes] = await Promise.all([
+                sbClient.from("fsh_sites").select("*").order("created_at", { ascending: true }),
+                sbClient.from("fsh_users").select("*").order("created_at", { ascending: true }),
+                sbClient.from("fsh_floor_configs").select("*"),
+                sbClient.from("fsh_reports").select("*").order("date", { ascending: false }),
+                sbClient.from("fsh_entry_logs").select("*").order("time", { ascending: false }).limit(100),
+                sbClient.from("fsh_meal_logs").select("*").order("time", { ascending: false }).limit(100)
+            ]);
+            if (sRes.error || rRes.error) {
+                updateSyncBadge("error");
+                return;
+            }
+            if ((sRes.data || []).length === 0 && (rRes.data || []).length === 0) {
+                sbConnected = true;
+                await pushFullStateToSupabase();
+                updateSyncBadge("live");
+                return;
+            }
+            if (sRes.data && sRes.data.length > 0) appState.sites = sRes.data.map((x) => ({ id: x.id, name: x.name }));
+            if (uRes.data && uRes.data.length > 0) appState.users = uRes.data.map((x) => ({ id: x.id, name: x.name, team: x.team, role: x.role }));
+            const nextCfg = {};
+            (cRes.data || []).forEach((c) => {
+                nextCfg[c.key] = { imageDataUrl: c.image_data_url || null, sectors: c.sectors || [], isCustomLayout: Boolean(c.is_custom_layout) };
+            });
+            appState.floorConfigs = nextCfg;
+            appState.reports = (rRes.data || []).map(dbRowToReport);
+            appState.entryLogs = (eRes.data || []).map((e) => ({ id: e.id, siteId: e.site_id, worker: e.worker, time: e.time, type: e.type }));
+            appState.mealLogs = (mRes.data || []).map((m) => ({ id: m.id, siteId: m.site_id, worker: m.worker, dayKey: m.day_key, time: m.time, token: m.token, used: Boolean(m.used) }));
+
+            if (!appState.sites.some((s) => s.id === appState.siteId) && appState.sites.length > 0) {
+                appState.siteId = appState.sites[0].id;
+            }
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+            renderSiteSelect();
+            renderUserSelect();
+            refreshAll();
+            sbConnected = true;
+            updateSyncBadge("live");
+            if (showNotice) showToast("실시간 현장 데이터가 자동 갱신되었습니다.", "blue");
+        } catch (err) {
+            updateSyncBadge("error");
+        }
+    }
+
+    async function deleteReportFromSupabase(reportId) {
+        if (!sbClient || !sbConnected) return;
+        try { await sbClient.from("fsh_reports").delete().eq("id", reportId); } catch (e) {}
+    }
+
+    async function deleteUserFromSupabase(userId) {
+        if (!sbClient || !sbConnected) return;
+        try { await sbClient.from("fsh_users").delete().eq("id", userId); } catch (e) {}
+    }
+
+    function initSupabaseRealtime() {
+        if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
+            updateSyncBadge("local");
+            return;
+        }
+        try {
+            sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            pullAllFromSupabase(false);
+            sbClient.channel("fsh-realtime-channel")
+                .on("postgres_changes", { event: "*", schema: "public", table: "fsh_reports" }, () => pullAllFromSupabase(true))
+                .on("postgres_changes", { event: "*", schema: "public", table: "fsh_sites" }, () => pullAllFromSupabase(false))
+                .on("postgres_changes", { event: "*", schema: "public", table: "fsh_users" }, () => pullAllFromSupabase(false))
+                .on("postgres_changes", { event: "*", schema: "public", table: "fsh_floor_configs" }, () => pullAllFromSupabase(false))
+                .on("postgres_changes", { event: "*", schema: "public", table: "fsh_entry_logs" }, () => pullAllFromSupabase(false))
+                .on("postgres_changes", { event: "*", schema: "public", table: "fsh_meal_logs" }, () => pullAllFromSupabase(false))
+                .subscribe();
+        } catch (err) {
+            updateSyncBadge("error");
+        }
+    }
+
     function saveState() {
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
         } catch (e) {
             showToast("저장 공간이 부족합니다. 도면 용량을 줄이거나 오래된 항목을 정리해 주세요.", "amber");
+        }
+        if (sbClient && sbConnected) {
+            if (sbSyncTimer) clearTimeout(sbSyncTimer);
+            sbSyncTimer = setTimeout(() => { pushFullStateToSupabase(); }, 250);
         }
     }
 
@@ -1513,6 +1690,7 @@
                     return;
                 }
                 appState.users = appState.users.filter((item) => item.id !== u.id);
+                deleteUserFromSupabase(u.id);
                 if (appState.userId === u.id) {
                     appState.userId = appState.users[0].id;
                 }
@@ -1969,6 +2147,7 @@
         if (delBtn) {
             delBtn.addEventListener("click", () => {
                 appState.reports = appState.reports.filter((r) => r.id !== report.id);
+                deleteReportFromSupabase(report.id);
                 saveState();
                 refreshAll();
                 if (activeSectorModal) openSectorModal(activeSectorModal.floorId, activeSectorModal.sectorId);
@@ -3214,6 +3393,7 @@
 
         renderHeatmapChips();
         setRole(ADMIN_PIN_ENABLED ? "worker" : (appState.role || "worker"), true);
+        initSupabaseRealtime();
     }
 
     window.addEventListener("pointerdown", () => { hasUserInteracted = true; }, { once: true });
