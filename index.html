@@ -238,6 +238,84 @@
                 border-radius: 10px;
             }
         }
+        /* 위험 신고 화면: 같은 순서, 화면 폭에 따른 배치만 변경 */
+        #screen-report { --report-blue: #1d4ed8; display: grid; gap: 16px; }
+        #screen-report.hidden { display: none; }
+        #screen-report :where(h2, h3, p) { margin: 0; }
+        #screen-report .report-intro {
+            padding: 16px 18px; border-radius: 16px; background: #0f2748; color: #fff;
+        }
+        #screen-report .report-intro h2 { font-size: 23px; font-weight: 800; }
+        #screen-report .report-intro p { color: #dbeafe; margin-top: 4px; font-size: 14px; }
+        #screen-report .report-layout, #screen-report .report-details {
+            display: grid; align-items: start; min-width: 0; gap: 14px;
+        }
+        #screen-report .report-panel {
+            display: grid; min-width: 0; gap: 12px; background: white;
+            border: 1px solid #dbe4ef; border-radius: 16px; padding: clamp(12px, 1.8vw, 20px);
+        }
+        #screen-report .report-step {
+            display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 800;
+        }
+        #screen-report .report-step span {
+            display: inline-grid; place-items: center; min-width: 28px; height: 28px;
+            border-radius: 50%; background: #dbeafe; color: #1e40af; font-size: 13px;
+        }
+        #screen-report .report-row { display: flex; flex-wrap: wrap; gap: 8px; }
+        #screen-report .report-row button { flex: 1 1 130px; }
+        #screen-report .report-fields {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 10px;
+        }
+        #screen-report .report-fields > div { min-width: 0; }
+        #screen-report label, #screen-report .report-field-title {
+            display: block; color: #334155; font-weight: 700; font-size: 14px; margin: 0 0 4px;
+        }
+        #screen-report .report-label-row {
+            display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px;
+        }
+        #screen-report .report-label-row label { margin: 0 0 4px; }
+        #screen-report .report-optional { color: #475569; font-weight: 500; font-size: 12px; margin-left: 3px; }
+        #screen-report :where(select, textarea) {
+            box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; font-size: 16px;
+            padding: 8px 10px; border: 1px solid #94a3b8; border-radius: 10px; color: #0f172a; background: white;
+        }
+        #screen-report textarea { resize: vertical; }
+        #screen-report select:disabled { color: #475569; background: #f1f5f9; }
+        #screen-report :where(button, select, textarea, input):focus-visible {
+            outline: 3px solid #2563eb; outline-offset: 2px;
+        }
+        #screen-report .report-secondary, #screen-report #btnRegister {
+            min-height: 44px; padding: 8px 11px; border-radius: 10px;
+            font-weight: 700; font-size: 14px; line-height: 1.4; border: 1px solid #bfdbfe;
+        }
+        #screen-report .report-secondary { background: #eff6ff; color: #1e40af; }
+        #screen-report .report-secondary:hover { background: #dbeafe; }
+        #screen-report .report-secondary:disabled { color: #475569; background: #f1f5f9; }
+        #screen-report .report-hint { color: #475569; font-size: 13px; line-height: 1.45; }
+        #screen-report .report-check { display: flex; align-items: center; min-height: 44px; gap: 8px; }
+        #screen-report .report-check input { width: 18px; height: 18px; }
+        #screen-report .report-selection, #screen-report .report-summary {
+            border-radius: 10px; padding: 9px 11px; color: #334155; background: #f1f5f9;
+            font-size: 14px; font-weight: 650; overflow-wrap: anywhere;
+        }
+        #screen-report .report-selection[data-selected="true"] { color: #1e40af; background: #dbeafe; }
+        #screen-report .report-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 5px; }
+        #screen-report .report-thumb { display: grid; justify-items: center; gap: 3px; }
+        #screen-report .report-thumb img {
+            width: 64px; height: 64px; border: 1px solid #cbd5e1; border-radius: 8px; object-fit: cover;
+        }
+        #screen-report .report-thumb button {
+            min-width: 48px; min-height: 44px; color: #9f1239; font-weight: 700; font-size: 13px;
+            background: #fff1f2; border: 1px solid #fecdd3; border-radius: 8px;
+        }
+        #screen-report #btnRegister { background: var(--report-blue); color: #fff; font-size: 16px; }
+        #screen-report #btnRegister:not(:disabled):hover { background: #1e40af; }
+        #screen-report #btnRegister:disabled { background: #e2e8f0; border-color: #cbd5e1; color: #475569; cursor: not-allowed; }
+        #screen-report .report-receipt { border-radius: 10px; padding: 10px; background: #ecfdf5; color: #065f46; font-size: 14px; font-weight: 650; }
+        #screen-report .report-receipt button { margin-top: 6px; }
+        @media (min-width: 1024px) {
+            #screen-report .report-layout { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+        }
     </style>
 </head>
 <body class="min-h-screen pb-14">
@@ -415,105 +493,104 @@
     <!-- =========================================================
          화면 2: 위험 신고 (현장·층별 맞춤 도면 + UWB 불확실성 검증)
          ========================================================= -->
-    <section id="screen-report" class="hidden space-y-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <h2 class="text-base font-bold text-slate-900">위험 요소 간편 신고</h2>
-                    <p class="text-xs text-slate-500">현재 현장·층에 등록된 도면과 구역을 기준으로 신고하며, 도면이 다르면 바로 변경할 수 있습니다.</p>
+    <section id="screen-report" class="hidden" aria-labelledby="reportTitle">
+        <header class="report-intro">
+            <h2 id="reportTitle">위험 신고</h2>
+            <p>위치를 먼저 고르고 위험을 알려주세요. 설명과 사진은 선택이에요.</p>
+        </header>
+        <div class="report-layout">
+            <section class="report-panel" aria-labelledby="reportLocationTitle">
+                <h3 id="reportLocationTitle" class="report-step"><span aria-hidden="true">1</span>위치 선택</h3>
+                <div class="report-row">
+                    <button type="button" id="btnScanZoneQR" class="report-secondary">구역 QR 스캔</button>
+                    <button type="button" id="btnSimulateUwbFix" class="report-secondary">UWB 위치 제안 (실습)</button>
                 </div>
-                <div class="flex flex-wrap gap-1.5">
-                    <button type="button" id="btnScanZoneQR" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 shadow-xs">구역 QR 스캔</button>
-                    <button type="button" id="btnSimulateUwbFix" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 shadow-xs">UWB 자동 측위 불러오기</button>
-
+                <div id="uwbSuggestionBox" class="hidden rounded-xl border border-indigo-200 bg-indigo-50 p-3">
+                    <div class="font-bold text-indigo-900" id="uwbSuggestionTitle">UWB 위치 제안</div>
+                    <p class="text-sm text-indigo-800 mt-1" id="uwbSuggestionMeta">실습용 제안입니다. 실제 위험 위치와 다르면 직접 구역을 바꿔주세요.</p>
+                    <button type="button" id="btnClearUwbSuggestion" class="report-secondary mt-2">제안 해제</button>
                 </div>
-            </div>
-
-            <!-- UWB 측위 제안 카드 -->
-            <div id="uwbSuggestionBox" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div class="space-y-0.5">
-                    <div class="font-bold text-indigo-900" id="uwbSuggestionTitle">UWB 최초 측위값</div>
-                    <div class="text-indigo-700" id="uwbSuggestionMeta">파란 점선 구역이 시스템 제안 위치입니다. 실제 위치와 다르면 평면도에서 직접 수정하세요.</div>
-                </div>
-                <button type="button" id="btnClearUwbSuggestion" class="px-2.5 py-1 rounded-lg bg-white text-indigo-700 border border-indigo-200 font-semibold hover:bg-indigo-100">제안 해제</button>
-            </div>
-
-            <!-- 층 & 선택 섹터 -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <div class="flex items-center justify-between mb-1">
-                        <label for="floorSelect" class="block text-xs font-semibold text-slate-600">① 층 선택</label>
-                        <span id="reportPlanStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">기본 도면</span>
+                <div class="report-fields">
+                    <div>
+                        <div class="report-label-row">
+                            <label for="floorSelect">층</label>
+                            <span id="reportPlanStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">기본 도면</span>
+                        </div>
+                        <select id="floorSelect"></select>
                     </div>
-                    <select id="floorSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"></select>
+                    <div>
+                        <label for="reportSectorSelect">구역</label>
+                        <select id="reportSectorSelect" aria-describedby="reportMapHint"></select>
+                    </div>
                 </div>
-                <div>
-                    <div class="block text-xs font-semibold text-slate-600 mb-1">② 최종 선택 구역</div>
-                    <div id="selectedSectorBadge" class="w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-500">아래 평면도에서 구역을 터치하세요</div>
+                <p id="reportMapHint" class="report-hint">구역 목록에서 고르거나 도면에서 선택하세요.</p>
+                <div class="floorplan-stage">
+                    <div id="reportFloorplanBg" class="floorplan-bg"></div>
+                    <div id="sectorFloorplanCells" class="floorplan-overlay" role="group" aria-label="도면에서 구역 선택"></div>
                 </div>
-            </div>
+                <p id="selectedSectorBadge" class="report-selection" role="status">선택한 구역이 없어요.</p>
 
-            <!-- 위치 수정 사유 -->
-            <div id="locationCorrectionBox" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-3.5 space-y-2">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-amber-900">위치 불확실성 검증 · 제안 위치와 다르게 선택됨</span>
-                    <span id="locationCorrectionDiff" class="text-[11px] font-bold text-amber-700"></span>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <select id="correctionReasonSelect" class="rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-medium">
+                <div id="locationCorrectionBox" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2">
+                    <div class="report-label-row text-amber-900">
+                        <strong>위치 보정</strong>
+                        <span id="locationCorrectionDiff" class="text-xs"></span>
+                    </div>
+                    <label for="correctionReasonSelect">제안 위치와 다른 이유</label>
+                    <select id="correctionReasonSelect">
                         <option value="벽체/철근 신호 반사 오차">벽체/철근 신호 반사 오차</option>
                         <option value="인접 통로·구역 경계 혼동">인접 통로·구역 경계 혼동</option>
                         <option value="실제 위험물은 건너편 구역에 위치">실제 위험물은 건너편 구역에 위치</option>
                         <option value="UWB 신호 약함 / 수동 보정">UWB 신호 약함 / 수동 보정</option>
                     </select>
-                    <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-900 cursor-pointer px-2">
-                        <input type="checkbox" id="chkLocationUncertain" checked class="rounded text-amber-600">
-                        '위치 불확실 신고'로 분리 표기
+                    <label class="report-check">
+                        <input type="checkbox" id="chkLocationUncertain" checked>
+                        위치가 불확실한 신고로 표시
                     </label>
                 </div>
-            </div>
-
-            <!-- 모바일: 세로 스택 / 데스크탑(xl): 좌측 평면도 + 우측 신고 입력 2단 스플릿 -->
-            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-                <div class="xl:col-span-7">
-                    <div class="floorplan-stage">
-                        <div id="reportFloorplanBg" class="floorplan-bg"></div>
-                        <div id="sectorFloorplanCells" class="floorplan-overlay"></div>
-                    </div>
-                </div>
-                <div class="xl:col-span-5 space-y-3.5 xl:bg-slate-50/70 xl:p-4 xl:rounded-xl xl:border xl:border-slate-200">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-3">
+            </section>
+            <div class="report-details">
+                <section class="report-panel" aria-labelledby="reportDetailsTitle">
+                    <h3 id="reportDetailsTitle" class="report-step"><span aria-hidden="true">2</span>위험 내용</h3>
+                    <div class="report-fields">
                         <div>
-                            <label for="hazardSelect" class="block text-xs font-semibold text-slate-600 mb-1">③ 위험 유형</label>
-                            <select id="hazardSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"></select>
+                            <label for="hazardSelect">위험 유형</label>
+                            <select id="hazardSelect"></select>
                         </div>
                         <div>
-                            <label for="prioritySelect" class="block text-xs font-semibold text-slate-600 mb-1">위험 우선순위 (심각도)</label>
-                            <select id="prioritySelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">
+                            <label for="prioritySelect">우선순위</label>
+                            <select id="prioritySelect">
                                 <option value="높음">높음 — 즉각 통제·조치 필요</option>
                                 <option value="보통" selected>보통 — 당일 정리·개선 필요</option>
                                 <option value="낮음">낮음 — 상시 점검 항목</option>
                             </select>
                         </div>
                     </div>
-
                     <div>
-                        <label for="hazardDetail" class="block text-xs font-semibold text-slate-600 mb-1">상세 상황 설명</label>
-                        <textarea id="hazardDetail" rows="3" placeholder="예: 철근 잔재물 방치로 통로 협소, 우천으로 바닥 미끄러움 등" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"></textarea>
+                        <label for="hazardDetail">상황 설명 <span class="report-optional">선택</span></label>
+                        <textarea id="hazardDetail" rows="3" placeholder="예: 통로에 철근이 놓여 있어 발이 걸릴 수 있어요."></textarea>
                     </div>
-
                     <div>
-                        <div class="text-xs font-semibold text-slate-600 mb-1.5">④ 조치 전 현장 사진 첨부</div>
-                        <div class="flex flex-wrap gap-2">
-                            <button type="button" id="btnAlbum" class="px-3 py-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold hover:bg-blue-100">앨범에서 선택</button>
-                            <button type="button" id="btnCamera" class="px-3 py-2 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold hover:bg-amber-100">카메라 촬영</button>
+                        <p class="report-field-title">현장 사진 <span class="report-optional">선택</span></p>
+                        <div class="report-row">
+                            <button type="button" id="btnCamera" class="report-secondary">카메라로 찍기</button>
+                            <button type="button" id="btnAlbum" class="report-secondary">사진 파일 선택</button>
                             <input type="file" id="fileInput" accept="image/*" multiple class="hidden">
                         </div>
-                        <div id="selectedThumbs" class="flex gap-2 overflow-x-auto mt-2"></div>
+                        <p id="reportPhotoStatus" class="report-hint" role="status">첨부된 사진이 없어요.</p>
+                        <div id="selectedThumbs" class="report-thumbs"></div>
                     </div>
+                </section>
 
-                    <button type="button" id="btnRegister" disabled class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-sm hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed transition">위험 신고 등록하기</button>
-                </div>
+                <section class="report-panel report-confirm" aria-labelledby="reportConfirmTitle">
+                    <h3 id="reportConfirmTitle" class="report-step"><span aria-hidden="true">3</span>확인하고 신고</h3>
+                    <p id="reportSummary" class="report-summary"></p>
+                    <p id="reportSubmitHint" class="report-hint">먼저 구역을 선택하세요.</p>
+                    <button type="button" id="btnRegister" disabled aria-describedby="reportSubmitHint">위험 신고 접수</button>
+                    <div id="reportReceipt" class="hidden report-receipt">
+                        <p id="reportReceiptText" role="status"></p>
+                        <button type="button" id="btnViewReportReceipt" class="report-secondary">신고 현황 보기</button>
+                    </div>
+                </section>
             </div>
         </div>
     </section>
@@ -813,11 +890,11 @@
                             <span id="autoDetectSensVal" class="font-bold">3</span>
                         </label>
                         <label class="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-900 cursor-pointer">
-                            <input type="checkbox" id="chkSplitLargeRooms" checked class="rounded text-blue-600">
+                            <input type="checkbox" id="chkSplitLargeRooms" class="rounded text-blue-600">
                             큰 공간 자동 분할
                         </label>
                     </div>
-                    <span class="text-[10px] text-blue-700">도면 업로드 시 벽체를 분석해 방·공간 구역을 자동 생성합니다</span>
+                    <span class="text-[10px] text-blue-700">벽체 기준으로 인식합니다. 결과를 미리 보고 저장하세요. 기존 도면 재인식 시 신고·QR의 구역 번호를 확인하세요.</span>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
@@ -1285,10 +1362,10 @@
     /* ============================================================
        1-B. 브라우저 내장 도면 자동 구역(방) 인식 엔진 (Canvas 2D)
        - 얇은 치수선·보조선은 밀도 필터로 제거하고 두꺼운 벽체만 추출
-       - 모폴로지 닫힘(팽창→침식)으로 문 개구부를 닫고 외곽 여백 제거
+       - 짧은 문 개구부와 벽선 이음부만 연결하고 외부 여백을 제외
        - 내부 폐쇄 공간(방·거실·복도 등)을 자동 탐지해 구역 좌표 생성
        ============================================================ */
-    function autoDetectRoomsFromImage(imageSrc, floor, sensitivity = 3, splitLarge = true) {
+    function autoDetectRoomsFromImage(imageSrc, floor, sensitivity = 3, splitLarge = false) {
         return new Promise((resolve) => {
             if (!imageSrc) {
                 resolve({ sectors: [], fallback: true });
@@ -1298,25 +1375,32 @@
             img.crossOrigin = "anonymous";
             img.onload = () => {
                 try {
-                    const W = 300;
-                    const H = Math.max(160, Math.min(340, Math.round((img.height / Math.max(1, img.width)) * W)));
+                    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+                    if (!iw || !ih) throw new Error("Empty floor plan");
+                    const scale = 520 / Math.max(iw, ih);
+                    const imageW = Math.max(1, Math.round(iw * scale));
+                    const imageH = Math.max(1, Math.round(ih * scale));
+                    const pad = 3; // 도면이 이미지 가장자리에 닿아도 바깥에서 탐색 시작
+                    const W = imageW + 2 * pad, H = imageH + 2 * pad;
+                    const imageArea = imageW * imageH;
                     const canvas = document.createElement("canvas");
                     canvas.width = W;
                     canvas.height = H;
                     const ctx = canvas.getContext("2d", { willReadFrequently: true });
                     ctx.fillStyle = "#ffffff";
                     ctx.fillRect(0, 0, W, H);
-                    ctx.drawImage(img, 0, 0, W, H);
+                    ctx.drawImage(img, pad, pad, imageW, imageH);
 
                     const data = ctx.getImageData(0, 0, W, H).data;
                     const total = W * H;
 
                     // 1) 채도(sat < 34) 기반 이중 임계치:
                     //    - solid: 진한 구조 벽체 (유색 마루 바닥 & 옅은 회색 타일 점 무시)
-                    //    - faint: 얇은 창틀·유리 칸막이 직선(1D 직선 길이 >= 11px일 때만 벽으로 인정)
-                    const solidLum = 155 + (sensitivity - 3) * 12;
-                    const lineLum  = 218 + (sensitivity - 3) * 6;
-                    const minLine  = 11;
+                    //    - faint: 일정 길이 이상 이어지는 얇은 창틀·칸막이 직선
+                    const sens = Math.min(5, Math.max(1, Number(sensitivity) || 3));
+                    const solidLum = 155 + (sens - 3) * 12;
+                    const lineLum = 218 + (sens - 3) * 6;
+                    const minLine = Math.max(9, Math.round(Math.min(imageW, imageH) * 0.046));
 
                     const solid = new Uint8Array(total);
                     const faint = new Uint8Array(total);
@@ -1348,11 +1432,15 @@
                         }
                     }
                     if (bMinX >= bMaxX || bMinY >= bMaxY) {
-                        bMinX = 0; bMaxX = W - 1; bMinY = 0; bMaxY = H - 1;
+                        bMinX = pad; bMaxX = pad + imageW - 1; bMinY = pad; bMaxY = pad + imageH - 1;
+                    } else {
+                        // 두꺼운 벽체 바로 바깥의 얇은 벽선도 탐색 범위에 포함.
+                        const extra = Math.max(3, Math.round(Math.min(imageW, imageH) * 0.014));
+                        bMinX = Math.max(pad, bMinX - extra); bMaxX = Math.min(W - pad - 1, bMaxX + extra);
+                        bMinY = Math.max(pad, bMinY - extra); bMaxY = Math.min(H - pad - 1, bMaxY + extra);
                     }
 
-                    // 3) 건물 바운딩박스 내부에서만 1D 수평·수직 직선(창틀·유리 칸막이) 추출
-                    //    (외곽 치수선·타일 점·문자 100% 배제!)
+                    // 3) 수평·수직 직선을 추출하되 짧은 점선이 반복 연결되지 않게 한다.
                     for (let y = bMinY; y <= bMaxY; y++) {
                         let x = bMinX;
                         const ro = y * W;
@@ -1361,8 +1449,8 @@
                                 const x0 = x;
                                 let gaps = 0;
                                 while (x <= bMaxX) {
-                                    if (faint[ro + x]) { gaps = 0; x++; }
-                                    else if (gaps === 0 && x + 1 <= bMaxX && faint[ro + x + 1]) { gaps = 1; x++; }
+                                    if (faint[ro + x]) { x++; }
+                                    else if (gaps === 0 && x - x0 >= 4 && x + 1 <= bMaxX && faint[ro + x + 1]) { gaps = 1; x++; }
                                     else break;
                                 }
                                 if ((x - x0) >= minLine) {
@@ -1378,8 +1466,8 @@
                                 const y0 = y;
                                 let gaps = 0;
                                 while (y <= bMaxY) {
-                                    if (faint[y * W + x]) { gaps = 0; y++; }
-                                    else if (gaps === 0 && y + 1 <= bMaxY && faint[(y + 1) * W + x]) { gaps = 1; y++; }
+                                    if (faint[y * W + x]) { y++; }
+                                    else if (gaps === 0 && y - y0 >= 4 && y + 1 <= bMaxY && faint[(y + 1) * W + x]) { gaps = 1; y++; }
                                     else break;
                                 }
                                 if ((y - y0) >= minLine) {
@@ -1389,10 +1477,15 @@
                         }
                     }
 
-                    // 4) 짧은 문 개구부(<= 10~12%)만 동일 선상 벽선으로 연결
+                    // 4) 양쪽에 충분한 벽선이 있는 짧은 문 개구부만 동일 선상에서 연결.
                     const bridged = new Uint8Array(wall);
-                    const maxHGap = Math.floor(W * 0.10);
-                    const maxVGap = Math.floor(H * 0.12);
+                    const shortSide = Math.min(imageW, imageH);
+                    const maxDoorGap = Math.max(4, Math.floor(shortSide * (0.065 + (sens - 3) * 0.007)));
+                    const canBridge = (prev, next, gap) => {
+                        const a = prev[1] - prev[0] + 1, b = next[1] - next[0] + 1;
+                        return gap > 0 && gap <= maxDoorGap &&
+                            Math.min(a, b) >= Math.max(5, gap * 0.5) && Math.max(a, b) >= gap;
+                    };
                     for (let y = bMinY; y <= bMaxY; y++) {
                         const runs = [];
                         let x = bMinX;
@@ -1406,7 +1499,7 @@
                         }
                         for (let i = 0; i < runs.length - 1; i++) {
                             const gs = runs[i][1] + 1, ge = runs[i + 1][0] - 1;
-                            if (ge >= gs && (ge - gs + 1) <= maxHGap) {
+                            if (canBridge(runs[i], runs[i + 1], ge - gs + 1)) {
                                 for (let gx = gs; gx <= ge; gx++) bridged[ro + gx] = 1;
                             }
                         }
@@ -1423,7 +1516,7 @@
                         }
                         for (let i = 0; i < runs.length - 1; i++) {
                             const gs = runs[i][1] + 1, ge = runs[i + 1][0] - 1;
-                            if (ge >= gs && (ge - gs + 1) <= maxVGap) {
+                            if (canBridge(runs[i], runs[i + 1], ge - gs + 1)) {
                                 for (let gy = gs; gy <= ge; gy++) bridged[gy * W + x] = 1;
                             }
                         }
@@ -1512,7 +1605,18 @@
                     };
 
                     const rawRooms = [];
-                    const minRoomArea = total * 0.0048;
+                    const footprint = (bMaxX - bMinX + 1) * (bMaxY - bMinY + 1);
+                    const minRoomArea = Math.max(42, Math.min(imageArea * 0.0012, footprint * 0.0024));
+                    const minSide = Math.max(5, Math.round(shortSide * 0.023));
+                    // 좌표 반올림으로 이웃 구역이 겹치지 않도록 시작은 올림, 끝은 내림.
+                    const addRoom = (x0, y0, x1, y1) => {
+                        const left = Math.ceil((x0 - pad) * 10000 / imageW);
+                        const top = Math.ceil((y0 - pad) * 10000 / imageH);
+                        const right = Math.floor((x1 - pad) * 10000 / imageW);
+                        const bottom = Math.floor((y1 - pad) * 10000 / imageH);
+                        if (right > left && bottom > top && left >= 0 && top >= 0 && right <= 10000 && bottom <= 10000)
+                            rawRooms.push({ x: left / 10000, y: top / 10000, w: (right - left) / 10000, h: (bottom - top) / 10000 });
+                    };
                     const rmask = new Uint8Array(total);
 
                     for (let y = 1; y < H - 1; y++) {
@@ -1540,37 +1644,36 @@
                                 const best = findLargestInscribedRect(rmask, minx, miny, maxx, maxy);
                                 const bw = best.x1 - best.x0 + 1;
                                 const bh = best.y1 - best.y0 + 1;
-                                if (best.area < minRoomArea || (bw / W) < 0.045 || (bh / H) < 0.055) break;
+                                if (best.area < minRoomArea || bw < minSide || bh < minSide) break;
 
                                 for (let yy = best.y0; yy <= best.y1; yy++) {
                                     const ro = yy * W;
                                     for (let xx = best.x0; xx <= best.x1; xx++) rmask[ro + xx] = 0;
                                 }
 
-                                const rx = best.x0 / W, ry = best.y0 / H, rw = bw / W, rh = bh / H;
-                                if (splitLarge && (best.area / total) >= 0.12 && (rw >= 0.30 || rh >= 0.42)) {
-                                    if (rh >= rw * 1.15) {
-                                        const h1 = Number((rh / 2 - 0.003).toFixed(4));
-                                        rawRooms.push({ x: Number(rx.toFixed(4)), y: Number(ry.toFixed(4)), w: Number(rw.toFixed(4)), h: h1 });
-                                        rawRooms.push({ x: Number(rx.toFixed(4)), y: Number((ry + rh / 2 + 0.003).toFixed(4)), w: Number(rw.toFixed(4)), h: h1 });
+                                if (splitLarge && best.area / imageArea >= 0.12 && Math.max(bw, bh) >= shortSide * 0.44) {
+                                    if (bh >= bw * 1.15) {
+                                        const mid = best.y0 + Math.floor(bh / 2);
+                                        addRoom(best.x0, best.y0, best.x1 + 1, mid);
+                                        addRoom(best.x0, mid + 1, best.x1 + 1, best.y1 + 1);
                                     } else {
-                                        const w1 = Number((rw / 2 - 0.003).toFixed(4));
-                                        rawRooms.push({ x: Number(rx.toFixed(4)), y: Number(ry.toFixed(4)), w: w1, h: Number(rh.toFixed(4)) });
-                                        rawRooms.push({ x: Number((rx + rw / 2 + 0.003).toFixed(4)), y: Number(ry.toFixed(4)), w: w1, h: Number(rh.toFixed(4)) });
+                                        const mid = best.x0 + Math.floor(bw / 2);
+                                        addRoom(best.x0, best.y0, mid, best.y1 + 1);
+                                        addRoom(mid + 1, best.y0, best.x1 + 1, best.y1 + 1);
                                     }
                                 } else {
-                                    rawRooms.push({ x: Number(rx.toFixed(4)), y: Number(ry.toFixed(4)), w: Number(rw.toFixed(4)), h: Number(rh.toFixed(4)) });
+                                    addRoom(best.x0, best.y0, best.x1 + 1, best.y1 + 1);
                                 }
 
                                 remaining -= best.area;
-                                if ((best.area / roomArea) >= 0.70 || remaining < total * 0.018) break;
+                                if ((best.area / roomArea) >= 0.76 || remaining < minRoomArea * 2) break;
                             }
                             for (let k = 0; k < tail; k++) rmask[qy[k] * W + qx[k]] = 0;
                         }
                     }
 
-                    if (rawRooms.length < 2) {
-                        resolve({ sectors: buildGridLayoutForFloor(floor, 4, 3), fallback: true });
+                    if (rawRooms.length === 0) {
+                        resolve({ sectors: [], fallback: true });
                         return;
                     }
 
@@ -1578,10 +1681,10 @@
                     const sectors = rawRooms.map((r, i) => ({ id: `${floor.prefix}-${i + 1}`, ...r }));
                     resolve({ sectors, fallback: false });
                 } catch (err) {
-                    resolve({ sectors: buildGridLayoutForFloor(floor, 4, 3), fallback: true });
+                    resolve({ sectors: [], fallback: true });
                 }
             };
-            img.onerror = () => resolve({ sectors: buildGridLayoutForFloor(floor, 4, 3), fallback: true });
+            img.onerror = () => resolve({ sectors: [], fallback: true });
             img.src = imageSrc;
         });
     }
@@ -2550,7 +2653,9 @@
 
     function syncFloor(idx) {
         const list = getSiteFloors();
+        const prevId = getCurrentFloor().id;
         selectedFloorIndex = Math.min(list.length - 1, Math.max(0, idx));
+        if (getCurrentFloor().id !== prevId) selectedSectorId = null;
         ["floorSelect", "heatFloorSelect", "uwbFloorSelect", "planMgrFloorSelect"].forEach((id) => {
             const el = document.getElementById(id);
             if (el) el.value = String(selectedFloorIndex);
@@ -2801,77 +2906,148 @@
     /* ============================================================
        10. 위험 신고 화면
        ============================================================ */
-    function renderSectorSelector() {
+    let reportPhotoJobs = 0;
+    let lastReportSectorOptions = "";
+
+    function getReportSectors() {
+        return getFloorConfig(appState.siteId, getCurrentFloor().id).sectors;
+    }
+
+    function setReportText(node, text) {
+        if (node.textContent !== text) node.textContent = text;
+    }
+
+    function renderSectorSelector(keepMapFocus = false) {
         const floor = getCurrentFloor();
-        const cfg = getFloorConfig(appState.siteId, floor.id);
+        const sectors = getReportSectors();
         const wrap = document.getElementById("sectorFloorplanCells");
-        wrap.innerHTML = "";
+        const previousFocus = document.activeElement;
+        const focusedId = keepMapFocus || wrap.contains(previousFocus)
+            ? previousFocus?.dataset.reportSector : null;
         const siteReports = getSiteReports();
-
-        cfg.sectors.forEach((sec) => {
-            const openCnt = siteReports.filter((r) => r.floorId === floor.id && r.sectorId === sec.id && r.status !== "완료").length;
+        const openBySector = new Map();
+        for (const r of siteReports) {
+            if (r.floorId === floor.id && r.status !== "완료")
+                openBySector.set(r.sectorId, (openBySector.get(r.sectorId) || 0) + 1);
+        }
+        wrap.replaceChildren();
+        let restoreFocus = null;
+        for (const sec of sectors) {
+            const openCnt = openBySector.get(sec.id) || 0;
             const isSuggested = uwbSuggested && uwbSuggested.floorId === floor.id && uwbSuggested.sectorId === sec.id;
-
-            const cell = document.createElement("div");
-            cell.className = "fp-cell"
-                + (selectedSectorId === sec.id ? " selected" : "")
-                + (isSuggested ? " suggested" : "");
+            const isSelected = selectedSectorId === sec.id;
+            const cell = document.createElement("button");
+            cell.type = "button";
+            // Detailed floor plans have dozens of tiny hotspots. Keyboard users can use the equivalent native select.
+            cell.tabIndex = -1;
+            cell.dataset.reportSector = sec.id;
+            cell.className = "fp-cell" + (isSelected ? " selected" : "") + (isSuggested ? " suggested" : "");
+            cell.setAttribute("aria-label", `${sec.id} 구역${openCnt ? `, 미완료 신고 ${openCnt}건` : ""}`);
+            cell.setAttribute("aria-pressed", String(isSelected));
             cell.style.left = (sec.x * 100) + "%";
             cell.style.top = (sec.y * 100) + "%";
             cell.style.width = (sec.w * 100) + "%";
             cell.style.height = (sec.h * 100) + "%";
-
-            if (selectedSectorId !== sec.id) {
+            if (!isSelected) {
                 cell.style.background = openCnt > 0 ? "rgba(239, 68, 68, 0.22)" : "rgba(59, 130, 246, 0.12)";
                 cell.style.color = openCnt > 0 ? "#991b1b" : "#1e3a8a";
             }
-            cell.innerHTML = `<div>${sec.id}</div>${openCnt > 0 ? `<div class="text-[9px]">${openCnt}건</div>` : ""}`;
+            const label = document.createElement("span");
+            label.textContent = sec.id;
+            cell.appendChild(label);
+            if (openCnt) {
+                const count = document.createElement("span");
+                count.className = "text-[9px]";
+                count.textContent = `${openCnt}건`;
+                cell.appendChild(count);
+            }
             cell.addEventListener("click", () => {
                 selectedSectorId = sec.id;
                 updateReportLocationUI();
-                renderSectorSelector();
+                renderSectorSelector(true);
             });
             wrap.appendChild(cell);
-        });
+            if (focusedId === sec.id) restoreFocus = cell;
+        }
+        if (restoreFocus) restoreFocus.focus({preventScroll:true});
     }
 
     function updateReportLocationUI() {
         const floor = getCurrentFloor();
+        const sectors = getReportSectors();
+        if (!sectors.some((s) => s.id === selectedSectorId)) selectedSectorId = null;
+        const select = document.getElementById("reportSectorSelect");
+        const key = JSON.stringify([appState.siteId, floor.id, sectors.map((s) => s.id)]);
+        if (key !== lastReportSectorOptions) {
+            lastReportSectorOptions = key;
+            const empty = document.createElement("option");
+            empty.value = "";
+            empty.textContent = sectors.length ? "구역을 선택하세요" : "등록된 구역 없음";
+            select.replaceChildren(empty);
+            for (const sec of sectors) {
+                const option = document.createElement("option");
+                option.value = sec.id;
+                option.textContent = `${sec.id} 구역`;
+                select.appendChild(option);
+            }
+        }
+        select.disabled = sectors.length === 0;
+        select.value = selectedSectorId || "";
         const badge = document.getElementById("selectedSectorBadge");
-        const corrBox = document.getElementById("locationCorrectionBox");
-        const regBtn = document.getElementById("btnRegister");
+        badge.dataset.selected = String(Boolean(selectedSectorId));
+        if (selectedSectorId) document.getElementById("reportReceipt").classList.add("hidden");
+        setReportText(badge, selectedSectorId ? `${floor.name} · ${selectedSectorId} 구역` : "선택한 구역이 없어요.");
+        setReportText(document.getElementById("reportMapHint"), sectors.length
+            ? "구역 목록에서 고르거나 도면에서 선택하세요."
+            : "이 층에 등록된 구역이 없어요. 다른 층을 선택하거나 관리자에게 문의하세요.");
 
-        if (selectedSectorId) {
-            badge.className = "w-full rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-800";
-            badge.textContent = `${floor.name} · ${selectedSectorId} 구역 (${floor.id}-${selectedSectorId})`;
-            regBtn.disabled = false;
-        } else {
-            badge.className = "w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-500";
-            badge.textContent = "아래 평면도에서 구역을 터치하세요";
-            regBtn.disabled = true;
+        const corrected = Boolean(uwbSuggested && selectedSectorId && (uwbSuggested.floorId !== floor.id || uwbSuggested.sectorId !== selectedSectorId));
+        document.getElementById("locationCorrectionBox").classList.toggle("hidden", !corrected);
+        if (corrected) {
+            setReportText(document.getElementById("locationCorrectionDiff"),
+                `제안 ${uwbSuggested.floorId}-${uwbSuggested.sectorId} → 선택 ${floor.id}-${selectedSectorId}`);
         }
+        updateReportSummary();
+    }
 
-        if (uwbSuggested && selectedSectorId && (uwbSuggested.floorId !== floor.id || uwbSuggested.sectorId !== selectedSectorId)) {
-            corrBox.classList.remove("hidden");
-            document.getElementById("locationCorrectionDiff").textContent = `제안 ${uwbSuggested.floorId}-${uwbSuggested.sectorId} → 수정 ${floor.id}-${selectedSectorId}`;
-        } else {
-            corrBox.classList.add("hidden");
-        }
+    function updateReportSummary() {
+        const floor = getCurrentFloor();
+        const hazard = document.getElementById("hazardSelect");
+        const priority = document.getElementById("prioritySelect");
+        const typeLabel = hazard.selectedOptions[0]?.textContent || hazard.value || "유형 미선택";
+        const photoText = reportPhotoJobs ? "사진 첨부 중…" : `사진 ${selectedImages.length}장`;
+        const where = selectedSectorId ? `${floor.name} ${selectedSectorId}` : `${floor.name} · 구역 미선택`;
+        setReportText(document.getElementById("reportSummary"),
+            `${getCurrentSite().name} · ${where} / ${typeLabel} / 우선순위 ${priority.value} / ${photoText}`);
+        setReportText(document.getElementById("reportPhotoStatus"), reportPhotoJobs
+            ? "사진을 첨부하고 있어요." : selectedImages.length ? `사진 ${selectedImages.length}장 첨부됨` : "첨부된 사진이 없어요.");
+        setReportText(document.getElementById("reportSubmitHint"), !selectedSectorId
+            ? "먼저 구역을 선택하세요." : reportPhotoJobs ? "사진 첨부가 끝나면 접수할 수 있어요." : "선택한 위치와 위험 내용을 확인하세요.");
+        document.getElementById("btnRegister").disabled = !selectedSectorId || reportPhotoJobs > 0;
     }
 
     function renderSelectedThumbs() {
         const wrap = document.getElementById("selectedThumbs");
-        wrap.innerHTML = "";
+        wrap.replaceChildren();
         selectedImages.forEach((src, i) => {
             const box = document.createElement("div");
-            box.className = "relative shrink-0";
-            box.innerHTML = `<img src="${src}" alt="첨부" class="w-16 h-16 object-cover rounded-lg border border-slate-200"><button type="button" class="rm-img absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold">✕</button>`;
-            box.querySelector(".rm-img").addEventListener("click", () => {
+            box.className = "report-thumb";
+            const img = document.createElement("img");
+            img.src = src;
+            img.alt = `첨부 사진 ${i + 1}`;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = "삭제";
+            btn.setAttribute("aria-label", `첨부 사진 ${i + 1} 삭제`);
+            btn.addEventListener("click", () => {
                 selectedImages.splice(i, 1);
                 renderSelectedThumbs();
+                (wrap.querySelector("button") || document.getElementById("btnAlbum")).focus({preventScroll:true});
             });
+            box.append(img, btn);
             wrap.appendChild(box);
         });
+        updateReportSummary();
     }
 
     /* ============================================================
@@ -3778,11 +3954,12 @@
                 syncFloor(fIdx);
                 const cfg = getFloorConfig(appState.siteId, zone.floorId);
                 const exists = cfg.sectors.some((sec) => sec.id === zone.sectorId);
-                selectedSectorId = exists ? zone.sectorId : (cfg.sectors[0] ? cfg.sectors[0].id : null);
+                selectedSectorId = exists ? zone.sectorId : null;
                 setTab("report");
                 updateReportLocationUI();
                 renderSectorSelector();
-                showToast(`구역 QR 인식 완료: ${getSiteFloors()[fIdx].name} ${selectedSectorId} 구역`, "emerald");
+                if (exists) showToast(`구역 QR 인식 완료: ${getSiteFloors()[fIdx].name} ${selectedSectorId} 구역`, "emerald");
+                else showToast("이 층에 QR과 일치하는 구역이 없어요. 도면이나 목록에서 직접 선택하세요.", "amber");
                 return;
             }
         }
@@ -3836,11 +4013,13 @@
                 const idx = getSiteFloors().findIndex((item) => item.id.toUpperCase() === f.toUpperCase());
                 if (idx >= 0) {
                     syncFloor(idx);
-                    selectedSectorId = sec.toUpperCase();
+                    const candidate = sec.toUpperCase();
+                    selectedSectorId = getReportSectors().some((s) => s.id === candidate) ? candidate : null;
                     setTab("report");
                     updateReportLocationUI();
                     renderSectorSelector();
-                    showToast(`QR 링크 인식: ${getSiteFloors()[idx].name} ${selectedSectorId} 자동 선택`, "blue");
+                    if (selectedSectorId) showToast(`QR 링크 인식: ${getSiteFloors()[idx].name} ${selectedSectorId} 자동 선택`, "blue");
+                    else showToast("이 층에 링크와 일치하는 구역이 없어요. 도면이나 목록에서 직접 선택하세요.", "amber");
                 }
             }
         } catch (e) {}
@@ -3852,6 +4031,9 @@
 
         document.getElementById("siteSelect").addEventListener("change", (e) => {
             appState.siteId = e.target.value;
+            selectedImages = [];
+            renderSelectedThumbs();
+            document.getElementById("reportReceipt").classList.add("hidden");
             selectedSectorId = null;
             uwbSuggested = null;
             document.getElementById("uwbSuggestionBox").classList.add("hidden");
@@ -4030,29 +4212,51 @@
         document.getElementById("btnCancelPlanMgr").addEventListener("click", closePlanManagerModal);
 
         // 도면·구역 설정 모달 내부 컨트롤
+        let planDetectRequest = 0;
+        let planImageRequest = 0;
         async function runAutoDetectInEditor(sourceImgUrl) {
+            if (!isAdmin()) return;
+            const request = ++planDetectRequest;
             const floor = getCurrentFloor();
             const sens = parseInt(document.getElementById("autoDetectSensitivity").value, 10) || 3;
             const splitLarge = document.getElementById("chkSplitLargeRooms").checked;
+            const siteId = appState.siteId;
+            const draft = planDraft;
+            const image = draft.imageDataUrl;
+            const before = JSON.stringify(draft.sectors);
             const res = await autoDetectRoomsFromImage(sourceImgUrl, floor, sens, splitLarge);
+            if (request !== planDetectRequest || !isAdmin() || document.getElementById("planManagerModal").classList.contains("hidden") ||
+                planDraft !== draft || appState.siteId !== siteId || getCurrentFloor().id !== floor.id ||
+                draft.imageDataUrl !== image || JSON.stringify(draft.sectors) !== before) return;
+            if (res.fallback) {
+                renderPlanEditorStage();
+                showToast("벽체로 둘러싸인 구역을 찾지 못했습니다. 기존 구역을 유지했어요. 감도를 조절하거나 격자·직접 그리기를 사용하세요.", "amber");
+                return;
+            }
             planDraft.sectors = res.sectors;
             planDraft.isCustomLayout = true;
             renderPlanEditorStage();
-            if (res.fallback) {
-                showToast("벽체 경계가 약해 4×3 격자로 배치했습니다. 감도를 조절하거나 직접 그려보세요.", "amber");
-            } else {
-                showToast(`도면 벽체를 분석해 ${res.sectors.length}개 구역을 자동 생성했습니다!`, "emerald");
-            }
+            showToast(`${res.sectors.length}개 구역을 찾았습니다. 위치와 구역 번호를 확인한 뒤 저장하세요.`, "emerald");
         }
 
         document.getElementById("planMgrFileInput").addEventListener("change", async (e) => {
             const f = e.target.files && e.target.files[0];
             if (!f) return;
-            const compressed = await compressImage(f, 1100, 0.78);
-            const floor = getCurrentFloor();
-            planDraft.imageDataUrl = await uploadMediaToStorage(compressed, `floorplans/${appState.siteId}/${floor.id}`);
-            await runAutoDetectInEditor(compressed);
             e.target.value = "";
+            if (!isAdmin()) return;
+            const request = ++planImageRequest;
+            ++planDetectRequest;
+            const draft = planDraft;
+            const siteId = appState.siteId, floorId = getCurrentFloor().id;
+            const isCurrent = () => request === planImageRequest && isAdmin() &&
+                !document.getElementById("planManagerModal").classList.contains("hidden") &&
+                planDraft === draft && appState.siteId === siteId && getCurrentFloor().id === floorId;
+            const compressed = await compressImage(f, 1100, 0.78);
+            if (!isCurrent()) return;
+            const stored = await uploadMediaToStorage(compressed, `floorplans/${siteId}/${floorId}`);
+            if (!isCurrent()) return;
+            draft.imageDataUrl = stored;
+            await runAutoDetectInEditor(compressed);
         });
 
         document.getElementById("btnAutoDetectRooms").addEventListener("click", async () => {
@@ -4296,10 +4500,10 @@
             uwbSuggested = { floorId: floor.id, sectorId: sec, confidence: conf };
             selectedSectorId = sec;
             document.getElementById("uwbSuggestionBox").classList.remove("hidden");
-            document.getElementById("uwbSuggestionTitle").textContent = `UWB 최초 측위값: ${floor.name} ${sec} (신뢰도 ${conf}%)`;
+            document.getElementById("uwbSuggestionTitle").textContent = `UWB 실습 위치: ${floor.name} ${sec} (신뢰도 ${conf}%)`;
             updateReportLocationUI();
             renderSectorSelector();
-            showToast(`UWB 자동 측위 제안: ${floor.name} ${sec} (신뢰도 ${conf}%)`, "blue");
+            showToast(`UWB 실습 위치 제안: ${floor.name} ${sec} (신뢰도 ${conf}%)`, "blue");
         });
         document.getElementById("btnClearUwbSuggestion").addEventListener("click", () => {
             uwbSuggested = null;
@@ -4310,24 +4514,55 @@
 
 
 
+        document.getElementById("reportSectorSelect").addEventListener("change", (e) => {
+            selectedSectorId = e.target.value || null;
+            updateReportLocationUI();
+            renderSectorSelector();
+        });
+        ["hazardSelect", "prioritySelect"].forEach((id) =>
+            document.getElementById(id).addEventListener("change", updateReportSummary));
+        document.getElementById("btnViewReportReceipt").addEventListener("click", () => {
+            setTab("actions");
+            document.getElementById("tab-actions").focus();
+        });
+
         // 현장 사진 첨부
         const fileInput = document.getElementById("fileInput");
         document.getElementById("btnAlbum").addEventListener("click", () => { fileInput.removeAttribute("capture"); fileInput.click(); });
         document.getElementById("btnCamera").addEventListener("click", () => { fileInput.setAttribute("capture", "environment"); fileInput.click(); });
         fileInput.addEventListener("change", async (e) => {
-            for (const f of Array.from(e.target.files || [])) {
-                if (!f.type.startsWith("image/")) continue;
-                const compressed = await compressImage(f, 720);
-                const storedUrl = await uploadMediaToStorage(compressed, `reports/${appState.siteId}`);
-                selectedImages.push(storedUrl);
-            }
-            renderSelectedThumbs();
+            const files = Array.from(e.target.files || []).filter((f) => f.type.startsWith("image/"));
             fileInput.value = "";
+            if (!files.length) return;
+            const siteId = appState.siteId;
+            const images = selectedImages;
+            reportPhotoJobs++;
+            updateReportSummary();
+            let failed = 0;
+            try {
+                for (const f of files) {
+                    try {
+                        const compressed = await compressImage(f, 720);
+                        if (images !== selectedImages || siteId !== appState.siteId) break;
+                        const storedUrl = await uploadMediaToStorage(compressed, `reports/${siteId}`);
+                        if (images !== selectedImages || siteId !== appState.siteId) break;
+                        if (storedUrl) images.push(storedUrl);
+                        else failed++;
+                    } catch (e) { failed++; }
+                }
+            } finally {
+                reportPhotoJobs--;
+                renderSelectedThumbs();
+                if (failed) showToast(`사진 ${failed}장을 첨부하지 못했어요. 다시 선택하거나 사진 없이 신고할 수 있어요.`, "amber");
+            }
         });
 
         // 신고 등록
         document.getElementById("btnRegister").addEventListener("click", () => {
-            if (!selectedSectorId) return;
+            if (reportPhotoJobs || !selectedSectorId || !getReportSectors().some((s) => s.id === selectedSectorId)) {
+                updateReportLocationUI();
+                return;
+            }
             const floor = getCurrentFloor();
             const user = getCurrentUser();
             const isCorrected = Boolean(uwbSuggested && (uwbSuggested.floorId !== floor.id || uwbSuggested.sectorId !== selectedSectorId));
@@ -4372,6 +4607,8 @@
             document.getElementById("hazardDetail").value = "";
             renderSelectedThumbs();
             refreshAll();
+            document.getElementById("reportReceipt").classList.remove("hidden");
+            setReportText(document.getElementById("reportReceiptText"), `${rec.floorName} · ${rec.sectorId} 구역 신고가 접수됐어요.`);
             showToast(`${rec.locationCode} 신고가 접수되었습니다.`, "blue");
         });
 
@@ -4485,9 +4722,9 @@
             uwbSuggested = { floorId: floor.id, sectorId: sec, confidence: uwbSignalLost ? 45 : 91 };
             selectedSectorId = sec;
             document.getElementById("uwbSuggestionBox").classList.remove("hidden");
-            document.getElementById("uwbSuggestionTitle").textContent = `UWB 최초 측위값: ${floor.name} ${sec} (신뢰도 ${uwbSuggested.confidence}%)`;
+            document.getElementById("uwbSuggestionTitle").textContent = `UWB 실습 위치: ${floor.name} ${sec} (신뢰도 ${uwbSuggested.confidence}%)`;
             setTab("report");
-            showToast(`UWB 위치 연동 완료: ${floor.name} ${sec}`, "blue");
+            showToast(`UWB 실습 위치 선택: ${floor.name} ${sec}`, "blue");
         });
         document.getElementById("btnResetExposure").addEventListener("click", () => {
             exposureStats = { dangerSec: 0, lostSec: 0, safeSec: 0, zoneSeconds: {} };
