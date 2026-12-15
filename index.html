@@ -10,7 +10,7 @@
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
     <link rel="apple-touch-icon" href="./icon-192.png">
-    <title>Field Safety Hub 3.0 · 개인 계정</title>
+    <title>Field Safety Hub 3.0 · 회원가입</title>
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
@@ -339,7 +339,7 @@
         .demo-account-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
         #demoRoleLabel { color: #1e3a8a; font-size: 12px; font-weight: 800; }
         #demoLogout { min-height: 44px; padding: 6px 9px; color: #334155; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; font-size: 12px; font-weight: 700; }
-        #demoLogin [hidden] { display: none !important; }
+        #demoLogin [hidden], #demoEditOrgRow[hidden] { display: none !important; }
         #demoLogin .demo-accounts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         #demoLogin .demo-accounts .demo-sample { min-width: 0; }
         #demoProfileTitle { font-size: 18px; font-weight: 800; margin: 13px 0 0; }
@@ -378,13 +378,24 @@
         #demoEditSave { background: #1d4ed8; color: white; border-color: #1d4ed8; }
         .demo-profile-btn[hidden], #demoEditAccountRow[hidden] { display: none !important; }
         #demoEditDialog :is(button,input,select):focus-visible, .demo-profile-btn:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+        #demoLogin .demo-signup-link { width: 100%; min-height: 44px; margin-top: 10px; place-items: center; }
+        #demoSignupTitle, #demoApprovalTitle { margin: 8px 0 4px; font-weight: 800; font-size: 18px; }
+        #demoLogin #demoAuthNotice { margin-top: 8px; color: #166534; }
+        #demoAuthNotice:empty { display: none; }
+        #demoSignupForm button:disabled, #demoSubmit:disabled { opacity: .65; }
+        #demoApprovalDialog { margin: auto; padding: 16px; width: min(94vw,480px); max-height: 85dvh; overflow: auto;
+            border: 1px solid #cbd5e1; border-radius: 14px; color: #0f172a; background: white; }
+        #demoApprovalDialog::backdrop { background: #0f172a99; }
+        #demoApprovalDialog #demoApprovalList { display: grid; gap: 8px; margin-block: 12px; }
+        #demoApprovalDialog #demoApprovalList > div { display: flex; gap: 9px; justify-content: space-between; align-items: center; border: 1px solid #cbd5e1; padding: 8px; border-radius: 9px; }
+        #demoApprovalDialog #demoApprovalList p { overflow-wrap: anywhere; }
     </style>
 </head>
 <body class="min-h-screen pb-14">
 
 <section id="demoLogin" aria-labelledby="demoLoginTitle">
     <div class="demo-login-card">
-        <span class="demo-kicker">FIELD SAFETY HUB 3.0 · 시연 로그인</span>
+        <span class="demo-kicker">FIELD SAFETY HUB 3.0 · 회원가입 데모</span>
         <h1 id="demoLoginTitle">현장 안전관리 로그인</h1>
         <p>작업자 또는 관리자 계정으로 로그인하세요.</p>
         <div id="demoLoginChoices" class="demo-accounts" aria-label="데모 계정 예시">
@@ -400,20 +411,47 @@
             <p id="demoLoginError" class="demo-login-error" role="alert"></p>
             <button id="demoSubmit" type="submit">로그인</button>
         </form>
+        <p id="demoAuthNotice" role="status"></p>
+        <button id="demoOpenSignup" type="button" class="demo-sample demo-signup-link">회원가입</button>
+        <form id="demoSignupForm" hidden aria-labelledby="demoSignupTitle">
+            <h2 id="demoSignupTitle">데모 회원가입</h2>
+            <label for="demoSignupRole">계정 유형</label>
+            <select id="demoSignupRole"><option value="worker">작업자</option><option value="admin">관리자 (승인 필요)</option></select>
+            <label for="demoSignupId">아이디</label>
+            <input id="demoSignupId" required maxlength="24" placeholder="영문·숫자·밑줄·하이픈, 3~24자" autocomplete="off" autocapitalize="none">
+            <label for="demoSignupPassword">비밀번호 (시연용)</label>
+            <input id="demoSignupPassword" type="password" minlength="4" maxlength="128" required autocomplete="off">
+            <label for="demoSignupConfirm">비밀번호 확인</label>
+            <input id="demoSignupConfirm" type="password" minlength="4" maxlength="128" required autocomplete="off">
+            <label for="demoSignupName">이름 (가명)</label>
+            <input id="demoSignupName" required maxlength="32" placeholder="예: 김하늘" autocomplete="off">
+            <div id="demoSignupOrgRow">
+                <label for="demoSignupOrg">회사·협력사</label>
+                <select id="demoSignupOrg" required></select>
+            </div>
+            <label for="demoSignupTeam">팀</label>
+            <select id="demoSignupTeam" required disabled></select>
+            <p id="demoSignupRoleHint"></p>
+            <p id="demoSignupError" class="demo-login-error" role="alert"></p>
+            <button id="demoSignupSubmit" class="demo-primary" type="submit">가입하기</button>
+            <button id="demoSignupBack" type="button" class="demo-sample">로그인으로 돌아가기</button>
+        </form>
         <form id="demoProfileForm" hidden aria-labelledby="demoProfileTitle">
             <h2 id="demoProfileTitle">이름과 소속 설정</h2>
             <p id="demoProfileAccount"></p>
             <label for="demoProfileName">이름 (가명)</label>
             <input id="demoProfileName" type="text" maxlength="32" placeholder="예: 김하늘" autocomplete="off" required>
-            <label for="demoOrg">회사·협력사</label>
+            <div id="demoOrgRow">
+<label for="demoOrg">회사·협력사</label>
             <select id="demoOrg" required></select>
+        </div>
             <label for="demoTeam">팀</label>
             <select id="demoTeam" required disabled></select>
             <p id="demoProfileError" class="demo-login-error" role="alert"></p>
             <button id="demoProfileSubmit" class="demo-primary" type="submit">저장하고 시작</button>
             <button id="demoProfileBack" type="button" class="demo-sample">로그인으로 돌아가기</button>
         </form>
-        <p class="demo-footnote">시연용 로그인입니다. 프로필은 이 브라우저에만 저장되며, 기존 신고 동기화 설정은 유지됩니다. 실제 현장 정보나 개인정보는 입력하지 마세요.</p>
+        <p class="demo-footnote">시연 계정과 승인 상태는 이 브라우저에만 저장돼요. 기존 신고 동기화 설정은 유지되지만, 서버에서 계정이나 접근 권한을 확인하지 않아요. 가명과 연습용 비밀번호만 사용하세요.</p>
     </div>
 </section>
 
@@ -437,6 +475,7 @@
                 <span id="demoRoleLabel"></span>
                 <button id="demoEditMyProfile" type="button" class="demo-profile-btn">내 정보 수정</button>
                 <button id="demoManageProfiles" type="button" class="demo-profile-btn" hidden>프로필 관리</button>
+                <button id="demoApprovals" type="button" class="demo-profile-btn" hidden>가입 승인</button>
                 <button id="demoLogout" type="button">로그아웃</button>
             </div>
         </div>
@@ -1256,8 +1295,10 @@
         <p id="demoEditIdentity"></p>
         <label for="demoEditName">이름 (가명)</label>
         <input id="demoEditName" maxlength="32" autocomplete="off" required>
-        <label for="demoEditOrg">회사·협력사</label>
+        <div id="demoEditOrgRow">
+<label for="demoEditOrg">회사·협력사</label>
         <select id="demoEditOrg" required></select>
+        </div>
         <label for="demoEditTeam">팀</label>
         <select id="demoEditTeam" required></select>
         <p id="demoEditError" class="demo-edit-error" role="alert"></p>
@@ -1266,6 +1307,12 @@
             <button id="demoEditSave" type="submit">변경 저장</button>
         </div>
     </form>
+</dialog>
+<dialog id="demoApprovalDialog" class="demo-approval" aria-labelledby="demoApprovalTitle">
+    <h2 id="demoApprovalTitle">관리자 가입 승인</h2>
+    <p>데모 계정 safety에서만 승인할 수 있어요.</p>
+    <div id="demoApprovalList"></div>
+    <button id="demoCloseApproval" type="button" class="demo-profile-btn">닫기</button>
 </dialog>
 <div id="toastContainer"></div>
 <script>
@@ -1912,7 +1959,7 @@
 
     function getUsers() {
         const base = (Array.isArray(appState.users) && appState.users.length > 0) ? appState.users : DEFAULT_USERS;
-        const enrolled = DEMO_ACCOUNTS.map(getDemoProfileUser).filter(Boolean);
+        const enrolled = activeDemoAccounts().map(getDemoProfileUser).filter(Boolean);
         return [...base.filter((user) => !enrolled.some((profile) => profile.id === user.id)), ...enrolled];
     }
 
@@ -2617,13 +2664,13 @@
                 <button type="button" class="del-user-btn text-[11px] font-semibold text-rose-600 hover:underline">삭제</button>
             `;
             const deleteButton = row.querySelector(".del-user-btn");
-            if (DEMO_ACCOUNTS.some((account) => account.userId === u.id)) {
+            if (allDemoAccounts().some((account) => account.userId === u.id)) {
                 deleteButton.disabled = true;
                 deleteButton.textContent = "데모 계정";
                 deleteButton.className = "text-[11px] text-slate-600";
             }
             deleteButton.addEventListener("click", () => {
-                if (!isAdmin() || DEMO_ACCOUNTS.some((account) => account.userId === u.id)) return;
+                if (!isAdmin() || allDemoAccounts().some((account) => account.userId === u.id)) return;
                 if (appState.users.length <= 1) {
                     showToast("최소 1명의 인원은 남아 있어야 합니다.", "amber");
                     return;
@@ -2653,28 +2700,230 @@
         { id: "FRAME", label: "협력사 B · 골조", teams: ["철근팀", "형틀팀", "콘크리트팀"] },
         { id: "MEP", label: "협력사 C · 설비·전기", teams: ["설비팀", "전기팀"] }
     ]);
+    const DEMO_ADMIN_TEAMS = Object.freeze(["안전관리팀", "현장관리팀", "공사팀", "공무팀"]);
+
+    function demoAdminTeams(existingTeam = "") {
+        const previouslyAvailable = DEMO_ORGS.some((org) => org.teams.includes(existingTeam));
+        return previouslyAvailable && !DEMO_ADMIN_TEAMS.includes(existingTeam)
+            ? [...DEMO_ADMIN_TEAMS, existingTeam] : DEMO_ADMIN_TEAMS;
+    }
+
     let demoAccount = null;
     let pendingDemoProfile = null;
 
-    function checkDemoCredentials(username, password) {
-        return DEMO_ACCOUNTS.find((item) => item.username === username.trim() && item.password === password) || null;
+    const BUILTIN_PROFILES = Object.freeze({
+        "DEMO-W-01": { name: "홍길동", orgId: "FRAME", team: "철근팀" },
+        "DEMO-W-02": { name: "김철수", orgId: "FRAME", team: "형틀팀" },
+        "DEMO-M-01": { name: "이영희", team: "안전관리팀" }
+    });
+
+    function initDemoSignupState() {
+        if (!Array.isArray(appState.demoSignups)) appState.demoSignups = [];
+        appState.demoProfiles = { ...BUILTIN_PROFILES, ...appState.demoProfiles };
     }
 
-    function validateDemoProfile(name, orgId, team) {
+    function allDemoAccounts() {
+        return [...DEMO_ACCOUNTS, ...(Array.isArray(appState.demoSignups) ? appState.demoSignups : [])];
+    }
+
+    function activeDemoAccounts() {
+        return allDemoAccounts().filter((account) => account.status !== "pending");
+    }
+
+    function normalizeDemoId(value) {
+        return String(value || "").trim().toLowerCase();
+    }
+
+    function findDemoAccount(value) {
+        const username = normalizeDemoId(value);
+        return allDemoAccounts().find((account) => account.username === username) || null;
+    }
+
+    async function deriveDemoPassword(password, salt) {
+        if (!globalThis.crypto?.subtle) throw new Error("Web Crypto unavailable");
+        const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+        const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: Uint8Array.from(salt), iterations: 100000, hash: "SHA-256" }, key, 256);
+        return Array.from(new Uint8Array(bits), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function checkDemoCredentials(username, password) {
+        const found = findDemoAccount(username);
+        if (!found || typeof password !== "string" || password.length > 128) return null;
+        const matches = found.password === undefined ? await deriveDemoPassword(password, found.salt) === found.verifier
+            : password === found.password;
+        return matches ? found : null;
+    }
+
+    async function registerLocalDemoAccount(input) {
+        const username = normalizeDemoId(input.username);
+        if (!/^[a-z0-9][a-z0-9_-]{2,23}$/.test(username)) return { error: "아이디는 영문·숫자로 시작하고, 3~24자로 입력해 주세요." };
+        if (findDemoAccount(username)) return { error: "이미 사용 중인 아이디예요." };
+        if (!["worker", "admin"].includes(input.role)) return { error: "계정 유형을 선택해 주세요." };
+        if (typeof input.password !== "string" || input.password.length < 4 || input.password.length > 128)
+            return { error: "시연용 비밀번호를 4~128자로 입력해 주세요." };
+        if (input.password !== input.confirm) return { error: "비밀번호 확인이 일치하지 않아요." };
+        const profile = validateDemoProfile(input.name, input.org, input.team, input.role);
+        if (!profile) return { error: input.role === "admin" ? "가명과 팀을 확인해 주세요." : "가명과 회사·팀을 확인해 주세요." };
+        const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)));
+        const verifier = await deriveDemoPassword(input.password, salt);
+        if (findDemoAccount(username)) return { error: "이미 사용 중인 아이디예요." };
+        const newId = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+            (byte) => byte.toString(16).padStart(2, "0")).join("");
+        const account = { username, role: input.role, userId: "SIGNUP-" + newId,
+            label: input.role === "admin" ? "관리자" : "작업자",
+            status: input.role === "admin" ? "pending" : "active", salt, verifier };
+        const priorProfiles = appState.demoProfiles, priorAccounts = appState.demoSignups;
+        appState.demoProfiles = { ...priorProfiles, [account.userId]: profile };
+        appState.demoSignups = [...priorAccounts, account];
+        if (!persistSignupDemo()) {
+            appState.demoProfiles = priorProfiles;
+            appState.demoSignups = priorAccounts;
+            return { error: "브라우저에 저장하지 못했어요. 저장 공간이나 브라우저 설정을 확인해 주세요." };
+        }
+        return { account };
+    }
+
+    function persistSignupDemo() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); return true; }
+        catch (error) { return false; }
+    }
+
+    function canApproveDemo() {
+        return isAdmin() && demoAccount.username === "safety";
+    }
+
+    function approveLocalDemoAccount(username) {
+        if (!canApproveDemo()) return false;
+        const account = findDemoAccount(username);
+        if (!account || account.role !== "admin" || account.status !== "pending") return false;
+        account.status = "active";
+        if (persistSignupDemo()) return true;
+        account.status = "pending";
+        return false;
+    }
+
+    function renderDemoApprovals() {
+        const list = document.getElementById("demoApprovalList");
+        list.replaceChildren();
+        if (!canApproveDemo()) return;
+        const requests = allDemoAccounts().filter((account) => account.role === "admin" && account.status === "pending");
+        if (!requests.length) {
+            const empty = document.createElement("p");
+            empty.textContent = "승인 대기 중인 계정이 없어요.";
+            list.appendChild(empty);
+        }
+        for (const account of requests) {
+            const profile = getDemoProfileUser(account);
+            const row = document.createElement("div");
+            const text = document.createElement("p");
+            text.textContent = account.username + (profile ? " · " + profile.name + " · " + profile.team : "");
+            const btn = document.createElement("button");
+            btn.className = "demo-profile-btn"; btn.type = "button"; btn.textContent = "승인";
+            btn.setAttribute("aria-label", account.username + " 계정 승인");
+            btn.addEventListener("click", () => {
+                if (!approveLocalDemoAccount(account.username)) {
+                    showToast("승인을 저장하지 못했어요.", "amber"); return;
+                }
+                renderDemoApprovals();
+                document.getElementById("demoCloseApproval").focus();
+                renderUserSelect();
+                refreshAll();
+                showToast(account.username + " 관리자 계정을 승인했어요.", "emerald");
+            });
+            row.append(text, btn); list.appendChild(row);
+        }
+    }
+
+    function updateDemoSignupFields(resetOrg = false) {
+        const admin = document.getElementById("demoSignupRole").value === "admin";
+        const org = document.getElementById("demoSignupOrg");
+        const team = document.getElementById("demoSignupTeam");
+        document.getElementById("demoSignupOrgRow").hidden = admin;
+        org.disabled = admin; org.required = !admin;
+        if (resetOrg || admin) org.value = "";
+        const teams = admin ? demoAdminTeams() : DEMO_ORGS.find((item) => item.id === org.value)?.teams || [];
+        setDemoChoices(team, "팀을 선택하세요", teams.map((name) => ({ label: name, value: name })));
+        team.disabled = !teams.length;
+        document.getElementById("demoSignupRoleHint").textContent = admin
+            ? "가입 후 safety 계정이 승인하면 관리자 화면에 로그인할 수 있어요."
+            : "가입하면 이 브라우저에서 바로 작업자 계정으로 로그인할 수 있어요.";
+    }
+
+    function showDemoSignup(show) {
+        document.getElementById("demoSignupForm").hidden = !show;
+        document.getElementById("demoLoginForm").hidden = show;
+        document.getElementById("demoLoginChoices").hidden = show;
+        document.getElementById("demoOpenSignup").hidden = show;
+        document.getElementById("demoAuthNotice").textContent = "";
+        document.getElementById("demoLoginError").textContent = "";
+        document.getElementById("demoSignupError").textContent = "";
+        if (show) {
+            document.getElementById("demoSignupForm").reset();
+            document.getElementById("demoSignupRole").value = "worker";
+            setDemoChoices(document.getElementById("demoSignupOrg"), "회사를 선택하세요",
+                DEMO_ORGS.map((org) => ({ label: org.label, value: org.id })));
+            updateDemoSignupFields(true);
+        }
+        document.getElementById(show ? "demoSignupId" : "demoUsername").focus();
+    }
+
+    function bindDemoSignupInterface() {
+        document.getElementById("demoOpenSignup").addEventListener("click", () => showDemoSignup(true));
+        document.getElementById("demoSignupBack").addEventListener("click", () => showDemoSignup(false));
+        document.getElementById("demoSignupRole").addEventListener("change", () => updateDemoSignupFields(true));
+        document.getElementById("demoSignupOrg").addEventListener("change", () => updateDemoSignupFields());
+        document.getElementById("demoSignupForm").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const submit = document.getElementById("demoSignupSubmit");
+            const back = document.getElementById("demoSignupBack");
+            const value = (id) => document.getElementById(id).value;
+            if (submit.disabled) return;
+            submit.disabled = back.disabled = true;
+            try {
+                const result = await registerLocalDemoAccount({ username: value("demoSignupId"), password: value("demoSignupPassword"),
+                    confirm: value("demoSignupConfirm"), role: value("demoSignupRole"), name: value("demoSignupName"),
+                    org: value("demoSignupOrg"), team: value("demoSignupTeam") });
+                if (result.error) { document.getElementById("demoSignupError").textContent = result.error; return; }
+                showDemoSignup(false);
+                document.getElementById("demoSignupForm").reset();
+                document.getElementById("demoUsername").value = result.account.username;
+                document.getElementById("demoPassword").value = "";
+                document.getElementById("demoAuthNotice").textContent = result.account.status === "pending"
+                    ? "관리자 가입 요청을 등록했어요. safety로 로그인해 가입 요청을 승인하세요."
+                    : "가입했어요. 만든 아이디와 비밀번호로 로그인하세요.";
+                document.getElementById("demoPassword").focus();
+            } catch (error) {
+                document.getElementById("demoSignupError").textContent = "이 브라우저에서는 데모 계정을 만들 수 없어요. Chrome이나 Edge에서 파일을 열어보세요.";
+            } finally { submit.disabled = back.disabled = false; }
+        });
+        const dlg = document.getElementById("demoApprovalDialog");
+        document.getElementById("demoApprovals").addEventListener("click", () => {
+            if (!canApproveDemo() || dlg.open) return;
+            renderDemoApprovals();
+            dlg.showModal();
+        });
+        document.getElementById("demoCloseApproval").addEventListener("click", () => dlg.close());
+    }
+
+    function validateDemoProfile(name, orgId, team, role = "worker", existingTeam = "") {
         const cleanName = name.trim().normalize("NFC").replace(/\s+/g, " ");
+        if (!/^[\p{L}][\p{L}\p{M} -]{0,31}$/u.test(cleanName)) return null;
+        if (role === "admin") {
+            return demoAdminTeams(existingTeam).includes(team) ? { name: cleanName, team } : null;
+        }
         const org = DEMO_ORGS.find((item) => item.id === orgId);
-        if (!/^[\p{L}][\p{L}\p{M} -]{0,31}$/u.test(cleanName) || !org || !org.teams.includes(team)) return null;
+        if (!org || !org.teams.includes(team)) return null;
         return { name: cleanName, orgId: org.id, team };
     }
 
     function getDemoProfileUser(account) {
         const stored = appState.demoProfiles?.[account.userId];
         if (!stored) return null;
-        const profile = validateDemoProfile(String(stored.name || ""), stored.orgId, stored.team);
+        const profile = validateDemoProfile(String(stored.name || ""), stored.orgId, stored.team, account.role, stored.team);
         if (!profile) return null;
         const org = DEMO_ORGS.find((item) => item.id === profile.orgId);
         return { id: account.userId, username: account.username, name: profile.name, role: account.role,
-            company: org.label, team: profile.team };
+            company: org?.label || "", team: profile.team };
     }
 
     function getDemoUser() {
@@ -2685,8 +2934,14 @@
         return user.name + " (" + (user.company ? user.company + " / " : "") + user.team + ")";
     }
 
+    function demoWorkerTag(user) {
+        if (!user.username) return "";
+        return user.id.startsWith("SIGNUP-") ? user.username + "#" + user.id.slice(-12) : user.username;
+    }
+
     function demoWorkerLabel(user) {
-        return demoDisplayLabel(user) + (user.username ? " [" + user.username + "]" : "");
+        const tag = demoWorkerTag(user);
+        return demoDisplayLabel(user) + (tag ? " [" + tag + "]" : "");
     }
 
     const PREVIOUS_DEMO_REPORTER = Object.freeze({
@@ -2706,11 +2961,11 @@
     function demoWorkerMatches(user, label) {
         if (!user || typeof label !== "string") return false;
         return label === demoWorkerLabel(user) || Boolean(user.username &&
-            (label.endsWith(" [" + user.username + "]") || PREVIOUS_DEMO_REPORTER[user.id] === label));
+            (label.endsWith(" [" + demoWorkerTag(user) + "]") || PREVIOUS_DEMO_REPORTER[user.id] === label));
     }
 
     function canonicalDemoEntryLabel(label) {
-        const profile = DEMO_ACCOUNTS.map(getDemoProfileUser).find((user) => demoWorkerMatches(user, label));
+        const profile = activeDemoAccounts().map(getDemoProfileUser).find((user) => demoWorkerMatches(user, label));
         return profile ? demoWorkerLabel(profile) : label;
     }
 
@@ -2729,18 +2984,25 @@
         document.getElementById("demoLoginForm").hidden = true;
         document.getElementById("demoLoginChoices").hidden = true;
         setup.hidden = false;
-        document.getElementById("demoProfileAccount").textContent = account.label + " · " + account.username + " | 처음 한 번만 입력해요.";
-        setDemoChoices(document.getElementById("demoOrg"), "회사를 선택하세요", DEMO_ORGS.map((item) => ({ label: item.label, value: item.id })));
+        const admin = account.role === "admin";
+        document.getElementById("demoProfileAccount").textContent = account.label + " · " + account.username +
+            (admin ? " | 이름과 팀만 설정해요. 현장은 로그인 후 선택할 수 있어요." : " | 처음 한 번만 입력해요.");
+        const org = document.getElementById("demoOrg");
+        document.getElementById("demoOrgRow").hidden = admin;
+        org.disabled = admin;
+        org.required = !admin;
+        setDemoChoices(org, "회사를 선택하세요", DEMO_ORGS.map((item) => ({ label: item.label, value: item.id })));
         updateDemoTeamOptions();
         document.getElementById("demoProfileName").focus();
     }
 
     function updateDemoTeamOptions() {
         const orgValue = document.getElementById("demoOrg").value;
-        const selected = DEMO_ORGS.find((item) => item.id === orgValue);
+        const admin = pendingDemoProfile?.role === "admin";
+        const teams = admin ? demoAdminTeams() : DEMO_ORGS.find((item) => item.id === orgValue)?.teams || [];
         const team = document.getElementById("demoTeam");
-        setDemoChoices(team, "팀을 선택하세요", (selected?.teams || []).map((name) => ({ label: name, value: name })));
-        team.disabled = !selected;
+        setDemoChoices(team, "팀을 선택하세요", teams.map((name) => ({ label: name, value: name })));
+        team.disabled = !teams.length;
     }
 
     function closeDemoProfileSetup() {
@@ -2787,9 +3049,9 @@
 
     function startDemoSession(account) {
         const profile = getDemoProfileUser(account);
-        if (!profile) return;
+        if (!profile || account.status === "pending") return;
         closeDemoProfileSetup();
-        demoAccount = { ...account };
+        demoAccount = { username: account.username, userId: account.userId, role: account.role, label: account.label };
         appState.role = account.role;
         appState.userId = account.userId;
         clearDemoReportDraft();
@@ -2810,7 +3072,10 @@
 
     function endDemoSession() {
         closeDemoEditor(false);
+        const approvals = document.getElementById("demoApprovalDialog");
+        if (approvals.open) approvals.close();
         closeDemoProfileSetup();
+        showDemoSignup(false);
         demoAccount = null;
         appState.role = "worker";
         appState.userId = "W-101";
@@ -2831,17 +3096,21 @@
         const profile = getDemoUser();
         document.getElementById("demoRoleLabel").textContent = profile ? demoDisplayLabel(profile) + " · " + demoAccount.label : "";
         document.getElementById("demoManageProfiles").hidden = !isAdmin();
+        document.getElementById("demoApprovals").hidden = !canApproveDemo();
     }
 
     function demoEditTarget(userId) {
         if (!demoAccount) return null;
-        return DEMO_ACCOUNTS.find((account) => account.userId === userId &&
+        return activeDemoAccounts().find((account) => account.userId === userId &&
             (isAdmin() || account.userId === demoAccount.userId) && getDemoProfileUser(account)) || null;
     }
 
     function updateDemoEditTeams(preferredTeam = "") {
         const orgId = document.getElementById("demoEditOrg").value;
-        const teams = DEMO_ORGS.find((org) => org.id === orgId)?.teams || [];
+        const target = demoEditTarget(demoEditSession?.target);
+        const existingTeam = target ? appState.demoProfiles[target.userId]?.team : "";
+        const teams = target?.role === "admin" ? demoAdminTeams(existingTeam)
+            : DEMO_ORGS.find((org) => org.id === orgId)?.teams || [];
         const team = document.getElementById("demoEditTeam");
         setDemoChoices(team, "팀을 선택하세요", teams.map((name) => ({ label: name, value: name })));
         team.disabled = !teams.length;
@@ -2855,7 +3124,12 @@
         const profile = appState.demoProfiles[account.userId];
         document.getElementById("demoEditIdentity").textContent = account.username + " · " + account.label;
         document.getElementById("demoEditName").value = profile.name;
-        document.getElementById("demoEditOrg").value = profile.orgId;
+        const admin = account.role === "admin";
+        const org = document.getElementById("demoEditOrg");
+        document.getElementById("demoEditOrgRow").hidden = admin;
+        org.disabled = admin;
+        org.required = !admin;
+        org.value = admin ? "" : (profile.orgId || "");
         updateDemoEditTeams(profile.team);
         document.getElementById("demoEditError").textContent = "";
         return true;
@@ -2869,7 +3143,7 @@
         const selector = document.getElementById("demoEditAccount");
         document.getElementById("demoEditAccountRow").hidden = !manage;
         document.getElementById("demoEditTitle").textContent = manage ? "데모 계정 프로필 관리" : "내 정보 수정";
-        setDemoChoices(selector, "계정을 선택하세요", DEMO_ACCOUNTS.filter((account) => demoEditTarget(account.userId))
+        setDemoChoices(selector, "계정을 선택하세요", activeDemoAccounts().filter((account) => demoEditTarget(account.userId))
             .map((account) => ({ label: account.username + " · " + getDemoProfileUser(account).name + " · " + account.label, value: account.userId })));
         setDemoChoices(document.getElementById("demoEditOrg"), "회사를 선택하세요",
             DEMO_ORGS.map((org) => ({ label: org.label, value: org.id })));
@@ -2890,9 +3164,10 @@
 
     function saveDemoProfileEdit(userId, name, orgId, team) {
         const account = demoEditTarget(userId);
-        const next = validateDemoProfile(name, orgId, team);
-        if (!account || !next) return false;
+        if (!account) return false;
         const previous = getDemoProfileUser(account);
+        const next = validateDemoProfile(name, orgId, team, account.role, previous.team);
+        if (!next) return false;
         const oldLabel = demoWorkerLabel(previous);
         appState.demoProfiles = { ...appState.demoProfiles, [account.userId]: next };
         const newLabel = demoWorkerLabel(getDemoProfileUser(account));
@@ -2926,7 +3201,8 @@
             const saved = saveDemoProfileEdit(session.target, document.getElementById("demoEditName").value,
                 document.getElementById("demoEditOrg").value, document.getElementById("demoEditTeam").value);
             if (!saved) {
-                document.getElementById("demoEditError").textContent = "가명과 회사·팀 선택을 확인해 주세요.";
+                document.getElementById("demoEditError").textContent = demoEditTarget(session.target)?.role === "admin"
+                    ? "가명과 팀 선택을 확인해 주세요." : "가명과 회사·팀 선택을 확인해 주세요.";
                 return;
             }
             closeDemoEditor();
@@ -2940,20 +3216,34 @@
 
     function bindDemoLogin() {
         bindDemoProfileEditor();
+        bindDemoSignupInterface();
         const username = document.getElementById("demoUsername");
         const password = document.getElementById("demoPassword");
         const error = document.getElementById("demoLoginError");
-        document.getElementById("demoLoginForm").addEventListener("submit", (event) => {
+        document.getElementById("demoLoginForm").addEventListener("submit", async (event) => {
             event.preventDefault();
-            const account = checkDemoCredentials(username.value, password.value);
-            if (!account) {
-                error.textContent = "아이디 또는 비밀번호가 맞지 않아요.";
-                password.value = "";
-                password.focus();
-                return;
+            const submit = document.getElementById("demoSubmit");
+            if (submit.disabled) return;
+            submit.disabled = true;
+            document.getElementById("demoOpenSignup").disabled = true;
+            document.getElementById("demoAuthNotice").textContent = "";
+            try {
+                const account = await checkDemoCredentials(username.value, password.value);
+                if (!account || account.status === "pending") {
+                    error.textContent = account ? "관리자 승인 대기 중이에요. safety에서 승인한 뒤 다시 로그인하세요."
+                        : "아이디 또는 비밀번호가 맞지 않아요.";
+                    password.value = "";
+                    password.focus();
+                    return;
+                }
+                if (getDemoProfileUser(account)) startDemoSession(account);
+                else showDemoProfileSetup(account);
+            } catch (err) {
+                error.textContent = "이 브라우저에서 데모 로그인을 할 수 없어요.";
+            } finally {
+                submit.disabled = false;
+                document.getElementById("demoOpenSignup").disabled = false;
             }
-            if (getDemoProfileUser(account)) startDemoSession(account);
-            else showDemoProfileSetup(account);
         });
         document.getElementById("demoOrg").addEventListener("change", updateDemoTeamOptions);
         document.getElementById("demoProfileBack").addEventListener("click", () => {
@@ -2964,9 +3254,11 @@
             event.preventDefault();
             if (!pendingDemoProfile) return;
             const profile = validateDemoProfile(document.getElementById("demoProfileName").value,
-                document.getElementById("demoOrg").value, document.getElementById("demoTeam").value);
+                document.getElementById("demoOrg").value, document.getElementById("demoTeam").value, pendingDemoProfile.role);
             if (!profile) {
-                document.getElementById("demoProfileError").textContent = "가명은 문자로 입력하고 회사와 팀을 다시 확인해 주세요.";
+                document.getElementById("demoProfileError").textContent = pendingDemoProfile.role === "admin"
+                    ? "가명은 문자로 입력하고 팀을 다시 확인해 주세요."
+                    : "가명은 문자로 입력하고 회사와 팀을 다시 확인해 주세요.";
                 return;
             }
             const account = pendingDemoProfile;
@@ -4428,6 +4720,7 @@
 
     function initApp() {
         loadState();
+        initDemoSignupState();
         appState.role = "worker";
         renderSiteSelect();
 
@@ -4553,9 +4846,10 @@
         document.getElementById("uwbGlobalAlert").addEventListener("click", focusUwbLiveMap);
         document.getElementById("btnSeedSiteData").addEventListener("click", () => {
             if (!isAdmin()) return;
-            const profiles = appState.demoProfiles;
+            const profiles = appState.demoProfiles, signups = appState.demoSignups;
             appState = buildSeedState();
             appState.demoProfiles = profiles;
+            appState.demoSignups = signups;
             appState.role = demoAccount.role;
             appState.userId = demoAccount.userId;
             saveState();
@@ -5204,7 +5498,7 @@
             });
         });
 
-        // Open the existing connection after the trial sign-in screen.
+        // The existing report connection starts after trial sign-in.
     }
 
     window.addEventListener("pointerdown", () => { hasUserInteracted = true; }, { once: true });
