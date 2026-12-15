@@ -416,7 +416,7 @@
         <form id="demoSignupForm" hidden aria-labelledby="demoSignupTitle">
             <h2 id="demoSignupTitle">데모 회원가입</h2>
             <label for="demoSignupRole">계정 유형</label>
-            <select id="demoSignupRole"><option value="worker">작업자</option><option value="admin">관리자 (승인 필요)</option></select>
+            <select id="demoSignupRole"><option value="worker">작업자 (승인 필요)</option><option value="admin">관리자 (승인 필요)</option></select>
             <label for="demoSignupId">아이디</label>
             <input id="demoSignupId" required maxlength="24" placeholder="영문·숫자·밑줄·하이픈, 3~24자" autocomplete="off" autocapitalize="none">
             <label for="demoSignupPassword">비밀번호 (시연용)</label>
@@ -1309,8 +1309,9 @@
     </form>
 </dialog>
 <dialog id="demoApprovalDialog" class="demo-approval" aria-labelledby="demoApprovalTitle">
-    <h2 id="demoApprovalTitle">관리자 가입 승인</h2>
-    <p>데모 계정 safety에서만 승인할 수 있어요.</p>
+    <h2 id="demoApprovalTitle">작업자·관리자 가입 승인</h2>
+    <p>데모 계정 safety에서 신청자의 계정 유형과 소속을 확인한 뒤 승인하세요.</p>
+    <p id="demoApprovalNotice" role="status"></p>
     <div id="demoApprovalList"></div>
     <button id="demoCloseApproval" type="button" class="demo-profile-btn">닫기</button>
 </dialog>
@@ -2771,7 +2772,7 @@
             (byte) => byte.toString(16).padStart(2, "0")).join("");
         const account = { username, role: input.role, userId: "SIGNUP-" + newId,
             label: input.role === "admin" ? "관리자" : "작업자",
-            status: input.role === "admin" ? "pending" : "active", salt, verifier };
+            status: "pending", salt, verifier };
         const priorProfiles = appState.demoProfiles, priorAccounts = appState.demoSignups;
         appState.demoProfiles = { ...priorProfiles, [account.userId]: profile };
         appState.demoSignups = [...priorAccounts, account];
@@ -2795,7 +2796,7 @@
     function approveLocalDemoAccount(username) {
         if (!canApproveDemo()) return false;
         const account = findDemoAccount(username);
-        if (!account || account.role !== "admin" || account.status !== "pending") return false;
+        if (!account || !["worker", "admin"].includes(account.role) || account.status !== "pending") return false;
         account.status = "active";
         if (persistSignupDemo()) return true;
         account.status = "pending";
@@ -2806,7 +2807,7 @@
         const list = document.getElementById("demoApprovalList");
         list.replaceChildren();
         if (!canApproveDemo()) return;
-        const requests = allDemoAccounts().filter((account) => account.role === "admin" && account.status === "pending");
+        const requests = allDemoAccounts().filter((account) => ["worker", "admin"].includes(account.role) && account.status === "pending");
         if (!requests.length) {
             const empty = document.createElement("p");
             empty.textContent = "승인 대기 중인 계정이 없어요.";
@@ -2816,19 +2817,21 @@
             const profile = getDemoProfileUser(account);
             const row = document.createElement("div");
             const text = document.createElement("p");
-            text.textContent = account.username + (profile ? " · " + profile.name + " · " + profile.team : "");
+            const role = account.role === "admin" ? "관리자" : "작업자";
+            text.textContent = role + " · " + account.username + (profile ? " · " + demoDisplayLabel(profile) : "");
             const btn = document.createElement("button");
             btn.className = "demo-profile-btn"; btn.type = "button"; btn.textContent = "승인";
             btn.setAttribute("aria-label", account.username + " 계정 승인");
             btn.addEventListener("click", () => {
                 if (!approveLocalDemoAccount(account.username)) {
-                    showToast("승인을 저장하지 못했어요.", "amber"); return;
+                    document.getElementById("demoApprovalNotice").textContent = "승인을 저장하지 못했어요.";
+                    return;
                 }
                 renderDemoApprovals();
                 document.getElementById("demoCloseApproval").focus();
                 renderUserSelect();
                 refreshAll();
-                showToast(account.username + " 관리자 계정을 승인했어요.", "emerald");
+                document.getElementById("demoApprovalNotice").textContent = account.username + " " + role + " 계정을 승인했어요.";
             });
             row.append(text, btn); list.appendChild(row);
         }
@@ -2844,9 +2847,8 @@
         const teams = admin ? demoAdminTeams() : DEMO_ORGS.find((item) => item.id === org.value)?.teams || [];
         setDemoChoices(team, "팀을 선택하세요", teams.map((name) => ({ label: name, value: name })));
         team.disabled = !teams.length;
-        document.getElementById("demoSignupRoleHint").textContent = admin
-            ? "가입 후 safety 계정이 승인하면 관리자 화면에 로그인할 수 있어요."
-            : "가입하면 이 브라우저에서 바로 작업자 계정으로 로그인할 수 있어요.";
+        document.getElementById("demoSignupRoleHint").textContent =
+            "가입 요청을 보낸 뒤 safety 계정에서 승인하면 로그인할 수 있어요.";
     }
 
     function showDemoSignup(show) {
@@ -2888,9 +2890,8 @@
                 document.getElementById("demoSignupForm").reset();
                 document.getElementById("demoUsername").value = result.account.username;
                 document.getElementById("demoPassword").value = "";
-                document.getElementById("demoAuthNotice").textContent = result.account.status === "pending"
-                    ? "관리자 가입 요청을 등록했어요. safety로 로그인해 가입 요청을 승인하세요."
-                    : "가입했어요. 만든 아이디와 비밀번호로 로그인하세요.";
+                document.getElementById("demoAuthNotice").textContent =
+                    "가입 요청을 등록했어요. 기존 관리자가 승인한 뒤 로그인할 수 있어요.";
                 document.getElementById("demoPassword").focus();
             } catch (error) {
                 document.getElementById("demoSignupError").textContent = "이 브라우저에서는 데모 계정을 만들 수 없어요. Chrome이나 Edge에서 파일을 열어보세요.";
@@ -2899,6 +2900,7 @@
         const dlg = document.getElementById("demoApprovalDialog");
         document.getElementById("demoApprovals").addEventListener("click", () => {
             if (!canApproveDemo() || dlg.open) return;
+            document.getElementById("demoApprovalNotice").textContent = "";
             renderDemoApprovals();
             dlg.showModal();
         });
@@ -3230,7 +3232,7 @@
             try {
                 const account = await checkDemoCredentials(username.value, password.value);
                 if (!account || account.status === "pending") {
-                    error.textContent = account ? "관리자 승인 대기 중이에요. safety에서 승인한 뒤 다시 로그인하세요."
+                    error.textContent = account ? "가입 승인 대기 중이에요. 승인된 뒤 다시 로그인하세요."
                         : "아이디 또는 비밀번호가 맞지 않아요.";
                     password.value = "";
                     password.focus();
