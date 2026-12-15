@@ -10,7 +10,7 @@
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
     <link rel="apple-touch-icon" href="./icon-192.png">
-    <title>Field Safety Hub 3.0 — 현장별·층별 맞춤 도면 안전관리</title>
+    <title>Field Safety Hub 3.0 · 개인 계정</title>
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
@@ -316,12 +316,109 @@
         @media (min-width: 1024px) {
             #screen-report .report-layout { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
         }
+        #demoLogin[hidden], #appHeader[hidden], #appMain[hidden], #userProfileSelect { display: none !important; }
+        body:not(.demo-signed-in) > .fixed, body:not(.demo-signed-in) > #toastContainer { display: none !important; }
+        #demoLogin { width: 100%; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 18px; box-sizing: border-box; background: radial-gradient(ellipse at 15% 5%, #17436f, #0d1c35 65%); }
+        .demo-login-card { box-sizing: border-box; width: min(100%, 434px); background: #fff; border-radius: 24px; padding: clamp(19px, 5vw, 32px); box-shadow: 0 20px 56px #0005; }
+        .demo-kicker { color: #1d4ed8; font-size: 12px; font-weight: 800; letter-spacing: .08em; }
+        #demoLogin h1 { margin: 6px 0; font-size: clamp(23px, 6vw, 30px); font-weight: 850; line-height: 1.2; }
+        #demoLogin p { margin: 0; color: #475569; font-size: 14px; line-height: 1.5; }
+        #demoLogin form { display: grid; gap: 7px; }
+        #demoLogin label { margin-top: 4px; color: #334155; font-weight: 700; font-size: 14px; }
+        #demoLogin input, #demoSubmit { min-height: 46px; box-sizing: border-box; width: 100%; padding: 10px 12px; border-radius: 10px; font: inherit; }
+        #demoLogin input { background: #fff; color: #0f172a; border: 1px solid #94a3b8; font-size: 16px; }
+        .demo-accounts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 18px 0 12px; }
+        .demo-sample { min-height: 49px; display: grid; justify-items: start; border: 1px solid #bfdbfe; border-radius: 10px; padding: 7px 10px; background: #eff6ff; color: #1e3a8a; font-size: 13px; cursor: pointer; }
+        .demo-sample code { font-size: 12px; overflow-wrap: anywhere; }
+        #demoSubmit { border: 0; background: #1d4ed8; color: #fff; font-weight: 800; cursor: pointer; }
+        #demoSubmit:hover { background: #1e40af; }
+        #demoLogin :is(button,input):focus-visible, #demoLogout:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+        #demoLogin .demo-login-error { color: #b91c1c; font-weight: 700; }
+        #demoLogin .demo-login-error:empty { display: none; }
+        #demoLogin .demo-footnote { margin-top: 14px; font-size: 12px; }
+        .demo-account-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+        #demoRoleLabel { color: #1e3a8a; font-size: 12px; font-weight: 800; }
+        #demoLogout { min-height: 44px; padding: 6px 9px; color: #334155; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; font-size: 12px; font-weight: 700; }
+        #demoLogin [hidden] { display: none !important; }
+        #demoLogin .demo-accounts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        #demoLogin .demo-accounts .demo-sample { min-width: 0; }
+        #demoProfileTitle { font-size: 18px; font-weight: 800; margin: 13px 0 0; }
+        #demoLogin select {
+            min-height: 46px; width: 100%; box-sizing: border-box; border: 1px solid #94a3b8;
+            border-radius: 10px; padding: 8px 10px; font-size: 16px; color: #0f172a; background: white;
+        }
+        #demoLogin select:disabled { background: #f1f5f9; color: #475569; }
+        #demoLogin .demo-primary {
+            min-height: 46px; border: 0; border-radius: 10px; background: #1d4ed8; color: #fff; font-weight: 800;
+        }
+        #demoProfileBack { justify-items: center; align-items: center; }
+        #demoRoleLabel { overflow-wrap: anywhere; }
+        @media(max-width: 370px) { #demoLogin .demo-accounts { grid-template-columns: 1fr; } }
+        #demoEditDialog {
+            color: #0f172a; box-sizing: border-box; width: min(94vw, 460px); max-height: 90vh;
+            max-height: 90dvh; overflow: auto; margin: auto; padding: 18px; border-radius: 16px;
+            border: 1px solid #cbd5e1; background: white; box-shadow: 0 14px 50px #0f172a55;
+        }
+        #demoEditDialog::backdrop { background: #0f172a99; }
+        #demoEditDialog form { display: grid; gap: 7px; }
+        #demoEditDialog label { display: block; color: #334155; font-size: 14px; font-weight: 700; }
+        #demoEditDialog h2 { margin: 0; font-size: 20px; font-weight: 800; }
+        #demoEditDialog p { margin: 0; font-size: 13px; color: #475569; }
+        #demoEditDialog input, #demoEditDialog select {
+            min-height: 44px; width: 100%; font-size: 16px; box-sizing: border-box; border: 1px solid #94a3b8;
+            border-radius: 9px; padding: 8px 10px; background: white; color: #0f172a;
+        }
+        #demoEditDialog .demo-edit-error { color: #b91c1c; }
+        #demoEditIdentity { padding: 6px 8px; border-radius: 8px; background: #eff6ff; }
+        .demo-edit-actions { display: flex; gap: 8px; justify-content: flex-end; }
+        .demo-edit-actions button, .demo-profile-btn {
+            min-height: 44px; padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 9px;
+            background: #fff; font-size: 13px; font-weight: 700; color: #1e3a8a;
+        }
+        #demoEditSave { background: #1d4ed8; color: white; border-color: #1d4ed8; }
+        .demo-profile-btn[hidden], #demoEditAccountRow[hidden] { display: none !important; }
+        #demoEditDialog :is(button,input,select):focus-visible, .demo-profile-btn:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
     </style>
 </head>
 <body class="min-h-screen pb-14">
 
+<section id="demoLogin" aria-labelledby="demoLoginTitle">
+    <div class="demo-login-card">
+        <span class="demo-kicker">FIELD SAFETY HUB 3.0 · 시연 로그인</span>
+        <h1 id="demoLoginTitle">현장 안전관리 로그인</h1>
+        <p>작업자 또는 관리자 계정으로 로그인하세요.</p>
+        <div id="demoLoginChoices" class="demo-accounts" aria-label="데모 계정 예시">
+            <button type="button" id="demoFillWorker" class="demo-sample"><strong>작업자 1</strong><code>test / 0000</code></button>
+            <button type="button" id="demoFillWorker2" class="demo-sample"><strong>작업자 2</strong><code>test2 / 0000</code></button>
+            <button type="button" id="demoFillAdmin" class="demo-sample"><strong>관리자</strong><code>safety / 0000</code></button>
+        </div>
+        <form id="demoLoginForm">
+            <label for="demoUsername">아이디</label>
+            <input id="demoUsername" name="username" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+            <label for="demoPassword">비밀번호</label>
+            <input id="demoPassword" name="password" type="password" autocomplete="off" aria-describedby="demoLoginError" required>
+            <p id="demoLoginError" class="demo-login-error" role="alert"></p>
+            <button id="demoSubmit" type="submit">로그인</button>
+        </form>
+        <form id="demoProfileForm" hidden aria-labelledby="demoProfileTitle">
+            <h2 id="demoProfileTitle">이름과 소속 설정</h2>
+            <p id="demoProfileAccount"></p>
+            <label for="demoProfileName">이름 (가명)</label>
+            <input id="demoProfileName" type="text" maxlength="32" placeholder="예: 김하늘" autocomplete="off" required>
+            <label for="demoOrg">회사·협력사</label>
+            <select id="demoOrg" required></select>
+            <label for="demoTeam">팀</label>
+            <select id="demoTeam" required disabled></select>
+            <p id="demoProfileError" class="demo-login-error" role="alert"></p>
+            <button id="demoProfileSubmit" class="demo-primary" type="submit">저장하고 시작</button>
+            <button id="demoProfileBack" type="button" class="demo-sample">로그인으로 돌아가기</button>
+        </form>
+        <p class="demo-footnote">시연용 로그인입니다. 프로필은 이 브라우저에만 저장되며, 기존 신고 동기화 설정은 유지됩니다. 실제 현장 정보나 개인정보는 입력하지 마세요.</p>
+    </div>
+</section>
+
 <!-- 상단 허브 헤더 -->
-<header id="appHeader" class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+<header id="appHeader" hidden class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
     <div class="max-w-6xl lg:max-w-none mx-auto px-3 sm:px-5 lg:px-4 py-2.5 lg:py-5 space-y-2 lg:space-y-4">
         <!-- 1행: 로고/타이틀 + 작업자·관리자 전환 스위치 (모바일 세로에서도 항상 동일 위치 고정) -->
         <div class="flex lg:flex-col lg:items-stretch items-center justify-between gap-2 lg:gap-3">
@@ -336,9 +433,11 @@
                 </div>
             </div>
 
-            <div class="inline-flex lg:grid lg:grid-cols-2 shrink-0 rounded-lg bg-slate-100 p-0.5 border border-slate-200">
-                <button type="button" id="roleWorkerBtn" class="px-2.5 py-1 rounded-md text-xs font-bold bg-blue-600 text-white transition whitespace-nowrap">작업자</button>
-                <button type="button" id="roleAdminBtn" class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition whitespace-nowrap">관리자</button>
+            <div class="demo-account-status">
+                <span id="demoRoleLabel"></span>
+                <button id="demoEditMyProfile" type="button" class="demo-profile-btn">내 정보 수정</button>
+                <button id="demoManageProfiles" type="button" class="demo-profile-btn" hidden>프로필 관리</button>
+                <button id="demoLogout" type="button">로그아웃</button>
             </div>
         </div>
 
@@ -365,7 +464,7 @@
     </div>
 </header>
 
-<main id="appMain" class="max-w-6xl mx-auto px-3 sm:px-5 pt-4 space-y-4">
+<main id="appMain" hidden class="max-w-6xl mx-auto px-3 sm:px-5 pt-4 space-y-4">
 
     <!-- 글로벌 UWB 근접 경고 배너 -->
     <div id="uwbGlobalAlert" class="hidden rounded-xl bg-rose-600 text-white p-3.5 shadow-md flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:bg-rose-700 transition">
@@ -584,6 +683,7 @@
                 <section class="report-panel report-confirm" aria-labelledby="reportConfirmTitle">
                     <h3 id="reportConfirmTitle" class="report-step"><span aria-hidden="true">3</span>확인하고 신고</h3>
                     <p id="reportSummary" class="report-summary"></p>
+                    <p id="demoReportAuthor" class="report-hint"></p>
                     <p id="reportSubmitHint" class="report-hint">먼저 구역을 선택하세요.</p>
                     <button type="button" id="btnRegister" disabled aria-describedby="reportSubmitHint">위험 신고 접수</button>
                     <div id="reportReceipt" class="hidden report-receipt">
@@ -1145,36 +1245,34 @@
 </div>
 
 <!-- 모달: 관리자 모드 4자리 PIN 잠금 해제 -->
-<div id="adminPinModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-xs rounded-2xl shadow-2xl overflow-hidden">
-        <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-            <h3 class="text-sm font-bold text-slate-900">관리자 모드 잠금 해제</h3>
-            <button type="button" id="btnCloseAdminPin" class="w-7 h-7 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold">✕</button>
+<dialog id="demoEditDialog" aria-labelledby="demoEditTitle">
+    <form id="demoEditForm">
+        <h2 id="demoEditTitle">내 정보 수정</h2>
+        <p>아이디와 역할은 그대로 유지돼요.</p>
+        <div id="demoEditAccountRow" hidden>
+            <label for="demoEditAccount">등록된 데모 계정</label>
+            <select id="demoEditAccount"></select>
         </div>
-        <div class="p-4 space-y-3">
-            <p class="text-xs text-slate-600">관리자 기능(히트맵·도면 편집·조치관리·인원 관리)에 접근하려면 4자리 비밀번호를 입력하세요.</p>
-            <div>
-                <label for="adminPinInput" class="block text-[11px] font-semibold text-slate-500 mb-1">관리자 비밀번호 (4자리)</label>
-                <input type="password" id="adminPinInput" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="••••" class="w-full text-center tracking-[0.5em] text-lg font-extrabold rounded-xl border border-slate-300 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-slate-900">
-                <div id="adminPinError" class="hidden text-[11px] font-semibold text-rose-600 mt-1.5">비밀번호가 올바르지 않습니다. 다시 입력하세요.</div>
-            </div>
+        <p id="demoEditIdentity"></p>
+        <label for="demoEditName">이름 (가명)</label>
+        <input id="demoEditName" maxlength="32" autocomplete="off" required>
+        <label for="demoEditOrg">회사·협력사</label>
+        <select id="demoEditOrg" required></select>
+        <label for="demoEditTeam">팀</label>
+        <select id="demoEditTeam" required></select>
+        <p id="demoEditError" class="demo-edit-error" role="alert"></p>
+        <div class="demo-edit-actions">
+            <button id="demoEditCancel" type="button">취소</button>
+            <button id="demoEditSave" type="submit">변경 저장</button>
         </div>
-        <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
-            <button type="button" id="btnCancelAdminPin" class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">취소</button>
-            <button type="button" id="btnConfirmAdminPin" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">잠금 해제</button>
-        </div>
-    </div>
-</div>
-
+    </form>
+</dialog>
 <div id="toastContainer"></div>
-
 <script>
     /* ============================================================
        1. 기본 상수 및 기본 34섹터 좌표
        ============================================================ */
     const STORAGE_KEY = "field_safety_hub_v3_multiplan_state";
-    const ADMIN_PIN_ENABLED = true; // 추후 잠금 해제 시 false로 변경
-    const ADMIN_PIN = "0000";
 
     // =====================================================================
     // [Supabase 실시간 연동 설정]
@@ -1706,9 +1804,6 @@
     };
 
     let currentTab = "report";
-    let adminUnlocked = false;
-    let pendingAdminCallback = null;
-    let pendingAdminCancel = null;
     let selectedFloorIndex = 5;
     let selectedSectorId = null;
     let selectedImages = [];
@@ -1721,6 +1816,7 @@
 
     let activeSectorModal = null;
     let resolvingReportId = null;
+    let reportResolveGeneration = 0;
     let resolveTempPhoto = null;
 
     // 도면·구역 편집 모달 임시 상태
@@ -1815,18 +1911,20 @@
     }
 
     function getUsers() {
-        return (Array.isArray(appState.users) && appState.users.length > 0) ? appState.users : DEFAULT_USERS;
+        const base = (Array.isArray(appState.users) && appState.users.length > 0) ? appState.users : DEFAULT_USERS;
+        const enrolled = DEMO_ACCOUNTS.map(getDemoProfileUser).filter(Boolean);
+        return [...base.filter((user) => !enrolled.some((profile) => profile.id === user.id)), ...enrolled];
     }
 
     function getCurrentUser() {
         const list = getUsers();
-        return list.find((u) => u.id === appState.userId) || list[0];
+        return getDemoUser() || list.find((u) => u.id === appState.userId) || list[0];
     }
 
     function getAssigneeOptions() {
         const list = getUsers();
-        const admins = list.filter((u) => u.role === "admin").map((u) => `${u.name} (${u.team})`);
-        const workers = list.filter((u) => u.role !== "admin").map((u) => `${u.name} (${u.team})`);
+        const admins = list.filter((u) => u.role === "admin").map(demoWorkerLabel);
+        const workers = list.filter((u) => u.role !== "admin").map(demoWorkerLabel);
         return ["미지정", ...admins, ...workers];
     }
 
@@ -1869,11 +1967,16 @@
             reporter: r.reporter || "", assignee: r.assignee || "미지정", status: r.status || "접수",
             date: r.date, resolved_at: r.resolvedAt || null, resolve_memo: r.resolveMemo || "",
             resolve_photo: r.resolvePhoto || null, worker_verified: Boolean(r.workerVerified),
-            images: r.images || [], location_meta: r.locationMeta || null, history: r.history || []
+            images: r.images || [],
+            location_meta: r.reporterUserId ? { ...(r.locationMeta || {}), _fshReporterId: r.reporterUserId } : (r.locationMeta || null),
+            history: r.history || []
         };
     }
 
     function dbRowToReport(row) {
+        const rawMeta = row.location_meta;
+        const { _fshReporterId = null, ...locationFields } = rawMeta && typeof rawMeta === "object" && !Array.isArray(rawMeta) ? rawMeta : {};
+        const locationMeta = Object.keys(locationFields).length ? locationFields : null;
         return {
             id: row.id, siteId: row.site_id, floorId: row.floor_id, floorName: row.floor_name,
             sectorId: row.sector_id, sectorName: row.sector_name, locationCode: row.location_code,
@@ -1882,7 +1985,8 @@
             date: row.date, resolvedAt: row.resolved_at || null, resolveMemo: row.resolve_memo || "",
             resolvePhoto: row.resolve_photo || null, workerVerified: Boolean(row.worker_verified),
             images: Array.isArray(row.images) ? row.images : [],
-            locationMeta: row.location_meta || null,
+            reporterUserId: typeof _fshReporterId === "string" ? _fshReporterId : null,
+            locationMeta,
             history: Array.isArray(row.history) ? row.history : []
         };
     }
@@ -1973,7 +2077,6 @@
             }
             if ((sRes.data || []).length === 0 && (rRes.data || []).length === 0) {
                 sbConnected = true;
-                await pushFullStateToSupabase();
                 updateSyncBadge("live");
                 return;
             }
@@ -2035,13 +2138,13 @@
         }
     }
 
-    function saveState() {
+    function saveState(sync = true) {
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
         } catch (e) {
             showToast("저장 공간이 부족합니다. 도면 용량을 줄이거나 오래된 항목을 정리해 주세요.", "amber");
         }
-        if (sbClient && sbConnected) {
+        if (sync && sbClient && sbConnected) {
             if (sbSyncTimer) clearTimeout(sbSyncTimer);
             sbSyncTimer = setTimeout(() => { pushFullStateToSupabase(); }, 250);
         }
@@ -2513,7 +2616,14 @@
                 </div>
                 <button type="button" class="del-user-btn text-[11px] font-semibold text-rose-600 hover:underline">삭제</button>
             `;
-            row.querySelector(".del-user-btn").addEventListener("click", () => {
+            const deleteButton = row.querySelector(".del-user-btn");
+            if (DEMO_ACCOUNTS.some((account) => account.userId === u.id)) {
+                deleteButton.disabled = true;
+                deleteButton.textContent = "데모 계정";
+                deleteButton.className = "text-[11px] text-slate-600";
+            }
+            deleteButton.addEventListener("click", () => {
+                if (!isAdmin() || DEMO_ACCOUNTS.some((account) => account.userId === u.id)) return;
                 if (appState.users.length <= 1) {
                     showToast("최소 1명의 인원은 남아 있어야 합니다.", "amber");
                     return;
@@ -2533,19 +2643,357 @@
         });
     }
 
+    const DEMO_ACCOUNTS = Object.freeze([
+        Object.freeze({ username: "test", password: "0000", role: "worker", userId: "DEMO-W-01", label: "작업자 1" }),
+        Object.freeze({ username: "test2", password: "0000", role: "worker", userId: "DEMO-W-02", label: "작업자 2" }),
+        Object.freeze({ username: "safety", password: "0000", role: "admin", userId: "DEMO-M-01", label: "관리자" })
+    ]);
+    const DEMO_ORGS = Object.freeze([
+        { id: "GC", label: "시공사 A", teams: ["현장관리팀", "안전관리팀", "공무팀"] },
+        { id: "FRAME", label: "협력사 B · 골조", teams: ["철근팀", "형틀팀", "콘크리트팀"] },
+        { id: "MEP", label: "협력사 C · 설비·전기", teams: ["설비팀", "전기팀"] }
+    ]);
+    let demoAccount = null;
+    let pendingDemoProfile = null;
+
+    function checkDemoCredentials(username, password) {
+        return DEMO_ACCOUNTS.find((item) => item.username === username.trim() && item.password === password) || null;
+    }
+
+    function validateDemoProfile(name, orgId, team) {
+        const cleanName = name.trim().normalize("NFC").replace(/\s+/g, " ");
+        const org = DEMO_ORGS.find((item) => item.id === orgId);
+        if (!/^[\p{L}][\p{L}\p{M} -]{0,31}$/u.test(cleanName) || !org || !org.teams.includes(team)) return null;
+        return { name: cleanName, orgId: org.id, team };
+    }
+
+    function getDemoProfileUser(account) {
+        const stored = appState.demoProfiles?.[account.userId];
+        if (!stored) return null;
+        const profile = validateDemoProfile(String(stored.name || ""), stored.orgId, stored.team);
+        if (!profile) return null;
+        const org = DEMO_ORGS.find((item) => item.id === profile.orgId);
+        return { id: account.userId, username: account.username, name: profile.name, role: account.role,
+            company: org.label, team: profile.team };
+    }
+
+    function getDemoUser() {
+        return demoAccount ? getDemoProfileUser(demoAccount) : null;
+    }
+
+    function demoDisplayLabel(user) {
+        return user.name + " (" + (user.company ? user.company + " / " : "") + user.team + ")";
+    }
+
+    function demoWorkerLabel(user) {
+        return demoDisplayLabel(user) + (user.username ? " [" + user.username + "]" : "");
+    }
+
+    const PREVIOUS_DEMO_REPORTER = Object.freeze({
+        "DEMO-W-01": "홍길동 (철근팀)",
+        "DEMO-M-01": "이영희 (안전관리팀)"
+    });
+
+    function getDemoVisibleReports() {
+        const reports = getSiteReports();
+        if (isAdmin()) return reports;
+        if (!demoAccount) return [];
+        const accountId = demoAccount.userId;
+        return reports.filter((r) => r.reporterUserId ? r.reporterUserId === accountId :
+            Boolean(PREVIOUS_DEMO_REPORTER[accountId]) && PREVIOUS_DEMO_REPORTER[accountId] === r.reporter);
+    }
+
+    function demoWorkerMatches(user, label) {
+        if (!user || typeof label !== "string") return false;
+        return label === demoWorkerLabel(user) || Boolean(user.username &&
+            (label.endsWith(" [" + user.username + "]") || PREVIOUS_DEMO_REPORTER[user.id] === label));
+    }
+
+    function canonicalDemoEntryLabel(label) {
+        const profile = DEMO_ACCOUNTS.map(getDemoProfileUser).find((user) => demoWorkerMatches(user, label));
+        return profile ? demoWorkerLabel(profile) : label;
+    }
+
+    function setDemoChoices(select, prompt, choices) {
+        const placeholder = new Option(prompt, "");
+        placeholder.disabled = true;
+        select.replaceChildren(placeholder, ...choices.map((choice) => new Option(choice.label, choice.value)));
+        select.value = "";
+    }
+
+    function showDemoProfileSetup(account) {
+        pendingDemoProfile = account;
+        const setup = document.getElementById("demoProfileForm");
+        setup.reset();
+        document.getElementById("demoPassword").value = "";
+        document.getElementById("demoLoginForm").hidden = true;
+        document.getElementById("demoLoginChoices").hidden = true;
+        setup.hidden = false;
+        document.getElementById("demoProfileAccount").textContent = account.label + " · " + account.username + " | 처음 한 번만 입력해요.";
+        setDemoChoices(document.getElementById("demoOrg"), "회사를 선택하세요", DEMO_ORGS.map((item) => ({ label: item.label, value: item.id })));
+        updateDemoTeamOptions();
+        document.getElementById("demoProfileName").focus();
+    }
+
+    function updateDemoTeamOptions() {
+        const orgValue = document.getElementById("demoOrg").value;
+        const selected = DEMO_ORGS.find((item) => item.id === orgValue);
+        const team = document.getElementById("demoTeam");
+        setDemoChoices(team, "팀을 선택하세요", (selected?.teams || []).map((name) => ({ label: name, value: name })));
+        team.disabled = !selected;
+    }
+
+    function closeDemoProfileSetup() {
+        pendingDemoProfile = null;
+        document.getElementById("demoProfileForm").hidden = true;
+        document.getElementById("demoLoginForm").hidden = false;
+        document.getElementById("demoLoginChoices").hidden = false;
+        document.getElementById("demoProfileError").textContent = "";
+    }
+
+    function setDemoVisibility(signedIn) {
+        document.body.classList.toggle("demo-signed-in", signedIn);
+        document.getElementById("demoLogin").hidden = signedIn;
+        document.getElementById("appHeader").hidden = !signedIn;
+        document.getElementById("appMain").hidden = !signedIn;
+    }
+
+    function clearDemoReportDraft() {
+        selectedSectorId = null;
+        selectedImages = [];
+        uwbSuggested = null;
+        activeSectorModal = null;
+        resolvingReportId = null;
+        resolveTempPhoto = null;
+        reportResolveGeneration++;
+        isWandMode = false;
+        isDrawMode = false;
+        drawStart = null;
+        actionStatusFilter = "ALL";
+        document.getElementById("hazardDetail").value = "";
+        document.getElementById("prioritySelect").value = "보통";
+        document.getElementById("fileInput").value = "";
+        document.getElementById("chkLocationUncertain").checked = true;
+        document.getElementById("correctionReasonSelect").selectedIndex = 0;
+        if (document.getElementById("hazardSelect").options.length) document.getElementById("hazardSelect").selectedIndex = 0;
+        ["uwbSuggestionBox", "locationCorrectionBox", "reportReceipt", "planManagerModal", "addSiteModal", "userManagerModal",
+         "sectorModal", "resolveModal", "imageModal", "qrScannerModal", "customTeamWrap", "uwbGlobalAlert"].forEach((id) => {
+            document.getElementById(id)?.classList.add("hidden");
+        });
+        document.getElementById("mealQrBox").replaceChildren();
+        document.getElementById("mealStatus").textContent = "";
+        document.getElementById("toastContainer").replaceChildren();
+    }
+
+    function startDemoSession(account) {
+        const profile = getDemoProfileUser(account);
+        if (!profile) return;
+        closeDemoProfileSetup();
+        demoAccount = { ...account };
+        appState.role = account.role;
+        appState.userId = account.userId;
+        clearDemoReportDraft();
+        updateDemoIdentity();
+        document.getElementById("demoLoginError").textContent = "";
+        document.getElementById("demoPassword").value = "";
+        renderUserSelect();
+        renderSelectedThumbs();
+        setDemoVisibility(true);
+        applyRolePermissionsUI();
+        const firstTab = account.role === "admin" ? "home" : "report";
+        setTab(firstTab);
+        // 작업자 구역 QR 링크는 로그인 후에만 처리. 관리자 로그인은 항상 홈에서 시작.
+        if (account.role === "worker") applyUrlQrAutoSelect();
+        document.getElementById("tab-" + firstTab).focus();
+        if (!sbClient) initSupabaseRealtime();
+    }
+
+    function endDemoSession() {
+        closeDemoEditor(false);
+        closeDemoProfileSetup();
+        demoAccount = null;
+        appState.role = "worker";
+        appState.userId = "W-101";
+        setDemoVisibility(false);
+        if (uwbPatrolTimer) clearInterval(uwbPatrolTimer);
+        uwbPatrolTimer = null;
+        void stopQrCamera();
+        clearDemoReportDraft();
+        updateDemoIdentity();
+        document.getElementById("demoLoginForm").reset();
+        document.getElementById("demoLoginError").textContent = "";
+        document.getElementById("demoUsername").focus();
+    }
+
+    let demoEditSession = null;
+
+    function updateDemoIdentity() {
+        const profile = getDemoUser();
+        document.getElementById("demoRoleLabel").textContent = profile ? demoDisplayLabel(profile) + " · " + demoAccount.label : "";
+        document.getElementById("demoManageProfiles").hidden = !isAdmin();
+    }
+
+    function demoEditTarget(userId) {
+        if (!demoAccount) return null;
+        return DEMO_ACCOUNTS.find((account) => account.userId === userId &&
+            (isAdmin() || account.userId === demoAccount.userId) && getDemoProfileUser(account)) || null;
+    }
+
+    function updateDemoEditTeams(preferredTeam = "") {
+        const orgId = document.getElementById("demoEditOrg").value;
+        const teams = DEMO_ORGS.find((org) => org.id === orgId)?.teams || [];
+        const team = document.getElementById("demoEditTeam");
+        setDemoChoices(team, "팀을 선택하세요", teams.map((name) => ({ label: name, value: name })));
+        team.disabled = !teams.length;
+        if (teams.includes(preferredTeam)) team.value = preferredTeam;
+    }
+
+    function fillDemoEditor(userId) {
+        const account = demoEditTarget(userId);
+        if (!account || !demoEditSession) return false;
+        demoEditSession.target = account.userId;
+        const profile = appState.demoProfiles[account.userId];
+        document.getElementById("demoEditIdentity").textContent = account.username + " · " + account.label;
+        document.getElementById("demoEditName").value = profile.name;
+        document.getElementById("demoEditOrg").value = profile.orgId;
+        updateDemoEditTeams(profile.team);
+        document.getElementById("demoEditError").textContent = "";
+        return true;
+    }
+
+    function openDemoEditor(manage = false) {
+        if (!demoAccount || (manage && !isAdmin())) return false;
+        const dlg = document.getElementById("demoEditDialog");
+        if (dlg.open) return false;
+        demoEditSession = { actor: demoAccount, target: demoAccount.userId, opener: document.activeElement };
+        const selector = document.getElementById("demoEditAccount");
+        document.getElementById("demoEditAccountRow").hidden = !manage;
+        document.getElementById("demoEditTitle").textContent = manage ? "데모 계정 프로필 관리" : "내 정보 수정";
+        setDemoChoices(selector, "계정을 선택하세요", DEMO_ACCOUNTS.filter((account) => demoEditTarget(account.userId))
+            .map((account) => ({ label: account.username + " · " + getDemoProfileUser(account).name + " · " + account.label, value: account.userId })));
+        setDemoChoices(document.getElementById("demoEditOrg"), "회사를 선택하세요",
+            DEMO_ORGS.map((org) => ({ label: org.label, value: org.id })));
+        selector.value = demoAccount.userId;
+        if (!fillDemoEditor(demoAccount.userId)) return false;
+        dlg.showModal();
+        document.getElementById(manage ? "demoEditAccount" : "demoEditName").focus();
+        return true;
+    }
+
+    function closeDemoEditor(restoreFocus = true) {
+        const dlg = document.getElementById("demoEditDialog");
+        const opener = demoEditSession?.opener;
+        demoEditSession = null;
+        if (dlg.open) dlg.close();
+        if (restoreFocus && opener) opener.focus();
+    }
+
+    function saveDemoProfileEdit(userId, name, orgId, team) {
+        const account = demoEditTarget(userId);
+        const next = validateDemoProfile(name, orgId, team);
+        if (!account || !next) return false;
+        const previous = getDemoProfileUser(account);
+        const oldLabel = demoWorkerLabel(previous);
+        appState.demoProfiles = { ...appState.demoProfiles, [account.userId]: next };
+        const newLabel = demoWorkerLabel(getDemoProfileUser(account));
+        if (oldLabel !== newLabel) {
+            for (const item of [...(appState.entryLogs || []), ...(appState.mealLogs || [])]) {
+                if (item.worker === oldLabel) item.worker = newLabel;
+            }
+            for (const report of appState.reports || []) {
+                if (report.assignee === oldLabel) report.assignee = newLabel;
+            }
+            // Keep the recorded report author and action history as submitted. Ownership uses the account ID.
+        }
+        saveState(false);
+        return true;
+    }
+
+    function bindDemoProfileEditor() {
+        document.getElementById("demoEditMyProfile").addEventListener("click", () => openDemoEditor());
+        document.getElementById("demoManageProfiles").addEventListener("click", () => openDemoEditor(true));
+        document.getElementById("demoEditAccount").addEventListener("change", (event) => fillDemoEditor(event.target.value));
+        document.getElementById("demoEditOrg").addEventListener("change", () => updateDemoEditTeams());
+        document.getElementById("demoEditCancel").addEventListener("click", () => closeDemoEditor());
+        document.getElementById("demoEditDialog").addEventListener("cancel", (event) => {
+            event.preventDefault();
+            closeDemoEditor();
+        });
+        document.getElementById("demoEditForm").addEventListener("submit", (event) => {
+            event.preventDefault();
+            const session = demoEditSession;
+            if (!session || session.actor !== demoAccount) return;
+            const saved = saveDemoProfileEdit(session.target, document.getElementById("demoEditName").value,
+                document.getElementById("demoEditOrg").value, document.getElementById("demoEditTeam").value);
+            if (!saved) {
+                document.getElementById("demoEditError").textContent = "가명과 회사·팀 선택을 확인해 주세요.";
+                return;
+            }
+            closeDemoEditor();
+            updateDemoIdentity();
+            renderUserSelect();
+            refreshAll();
+            document.getElementById("mealQrBox").replaceChildren();
+            showToast("이름과 소속을 저장했어요.", "emerald");
+        });
+    }
+
+    function bindDemoLogin() {
+        bindDemoProfileEditor();
+        const username = document.getElementById("demoUsername");
+        const password = document.getElementById("demoPassword");
+        const error = document.getElementById("demoLoginError");
+        document.getElementById("demoLoginForm").addEventListener("submit", (event) => {
+            event.preventDefault();
+            const account = checkDemoCredentials(username.value, password.value);
+            if (!account) {
+                error.textContent = "아이디 또는 비밀번호가 맞지 않아요.";
+                password.value = "";
+                password.focus();
+                return;
+            }
+            if (getDemoProfileUser(account)) startDemoSession(account);
+            else showDemoProfileSetup(account);
+        });
+        document.getElementById("demoOrg").addEventListener("change", updateDemoTeamOptions);
+        document.getElementById("demoProfileBack").addEventListener("click", () => {
+            closeDemoProfileSetup();
+            password.focus();
+        });
+        document.getElementById("demoProfileForm").addEventListener("submit", (event) => {
+            event.preventDefault();
+            if (!pendingDemoProfile) return;
+            const profile = validateDemoProfile(document.getElementById("demoProfileName").value,
+                document.getElementById("demoOrg").value, document.getElementById("demoTeam").value);
+            if (!profile) {
+                document.getElementById("demoProfileError").textContent = "가명은 문자로 입력하고 회사와 팀을 다시 확인해 주세요.";
+                return;
+            }
+            const account = pendingDemoProfile;
+            appState.demoProfiles = { ...appState.demoProfiles, [account.userId]: profile };
+            saveState(false);
+            startDemoSession(account);
+        });
+        [username, password].forEach((input) => input.addEventListener("input", () => { error.textContent = ""; }));
+        ["demoFillWorker", "demoFillWorker2", "demoFillAdmin"].forEach((id, i) => document.getElementById(id).addEventListener("click", () => {
+            username.value = DEMO_ACCOUNTS[i].username;
+            password.value = DEMO_ACCOUNTS[i].password;
+            error.textContent = "";
+            document.getElementById("demoSubmit").focus();
+        }));
+        document.getElementById("demoLogout").addEventListener("click", endDemoSession);
+        setDemoVisibility(false);
+    }
+
     function isAdmin() {
-        return appState.role === "admin";
+        return demoAccount?.role === "admin";
     }
 
     function applyRolePermissionsUI() {
         const admin = isAdmin();
-        const wBtn = document.getElementById("roleWorkerBtn");
-        const aBtn = document.getElementById("roleAdminBtn");
         const nav = document.getElementById("mainNav");
 
         if (admin) {
-            aBtn.className = "px-2.5 py-1 rounded-md text-xs font-bold bg-slate-900 text-white transition";
-            wBtn.className = "px-2.5 py-1 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition";
             nav.className = "grid grid-cols-5 gap-1 bg-slate-100 p-1 rounded-xl";
             document.getElementById("tab-home").classList.remove("hidden");
             document.getElementById("tab-heatmap").classList.remove("hidden");
@@ -2554,8 +3002,6 @@
             document.getElementById("actionsScreenTitle").textContent = "Closed-Loop 신고 조치관리 (관리자)";
             document.getElementById("actionsScreenDesc").textContent = "현장 전체 신고의 담당자 배정, 4단계 상태 전환(접수 → 확인 → 조치중 → 완료) 및 삭제를 관리합니다.";
         } else {
-            wBtn.className = "px-2.5 py-1 rounded-md text-xs font-bold bg-blue-600 text-white transition";
-            aBtn.className = "px-2.5 py-1 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition";
             nav.className = "grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl";
             document.getElementById("tab-home").classList.add("hidden");
             document.getElementById("tab-heatmap").classList.add("hidden");
@@ -2575,6 +3021,7 @@
     }
 
     function setTab(tab) {
+        if (!demoAccount) return;
         if (!isAdmin() && (tab === "home" || tab === "heatmap")) {
             tab = "report";
         }
@@ -2592,63 +3039,6 @@
             }
         });
         refreshAll();
-    }
-
-    function openAdminPinModal(onSuccess, onCancel) {
-        if (!ADMIN_PIN_ENABLED || adminUnlocked) {
-            onSuccess();
-            return;
-        }
-        pendingAdminCallback = onSuccess;
-        pendingAdminCancel = onCancel || null;
-        const inp = document.getElementById("adminPinInput");
-        const err = document.getElementById("adminPinError");
-        inp.value = "";
-        err.classList.add("hidden");
-        document.getElementById("adminPinModal").classList.remove("hidden");
-        setTimeout(() => inp.focus(), 50);
-    }
-
-    function closeAdminPinModal(runCancel = false) {
-        document.getElementById("adminPinModal").classList.add("hidden");
-        const cancelFn = pendingAdminCancel;
-        pendingAdminCallback = null;
-        pendingAdminCancel = null;
-        if (runCancel && typeof cancelFn === "function") cancelFn();
-    }
-
-    function verifyAdminPin() {
-        const inp = document.getElementById("adminPinInput");
-        const err = document.getElementById("adminPinError");
-        if (inp.value.trim() === ADMIN_PIN) {
-            adminUnlocked = true;
-            const okFn = pendingAdminCallback;
-            closeAdminPinModal(false);
-            if (typeof okFn === "function") okFn();
-        } else {
-            err.classList.remove("hidden");
-            inp.value = "";
-            inp.focus();
-        }
-    }
-
-    function setRole(role, silent = false) {
-        if (role === "worker") {
-            adminUnlocked = false;
-        }
-        appState.role = role;
-        saveState();
-        applyRolePermissionsUI();
-        if (role === "worker" && (currentTab === "home" || currentTab === "heatmap")) {
-            setTab("report");
-        } else if (role === "admin" && !silent) {
-            setTab("home");
-        } else {
-            setTab(currentTab);
-        }
-        if (!silent) {
-            showToast(role === "admin" ? "관리자 모드: 대시보드·히트맵·도면 편집·조치 권한이 활성화되었습니다." : "작업자 모드: 간편 신고·내 신고 확인·UWB 경고만 표시됩니다.", role === "admin" ? "slate" : "blue");
-        }
     }
 
     function syncFloor(idx) {
@@ -3016,6 +3406,8 @@
         const priority = document.getElementById("prioritySelect");
         const typeLabel = hazard.selectedOptions[0]?.textContent || hazard.value || "유형 미선택";
         const photoText = reportPhotoJobs ? "사진 첨부 중…" : `사진 ${selectedImages.length}장`;
+        const profile = getDemoUser();
+        setReportText(document.getElementById("demoReportAuthor"), profile ? "신고자: " + demoDisplayLabel(profile) : "");
         const where = selectedSectorId ? `${floor.name} ${selectedSectorId}` : `${floor.name} · 구역 미선택`;
         setReportText(document.getElementById("reportSummary"),
             `${getCurrentSite().name} · ${where} / ${typeLabel} / 우선순위 ${priority.value} / ${photoText}`);
@@ -3347,7 +3739,7 @@
             r.workerVerified = false;
         }
         r.history = r.history || [];
-        r.history.push({ status: nextStatus, at: new Date().toISOString(), by: `${user.name} (${user.team})` });
+        r.history.push({ status: nextStatus, at: new Date().toISOString(), by: demoDisplayLabel(user) });
         saveState();
         refreshAll();
         if (activeSectorModal) openSectorModal(activeSectorModal.floorId, activeSectorModal.sectorId);
@@ -3356,8 +3748,7 @@
 
     function renderActionsList() {
         const user = getCurrentUser();
-        const myLabel = `${user.name} (${user.team})`;
-        const list = isAdmin() ? getSiteReports() : getSiteReports().filter((r) => r.reporter === myLabel);
+        const list = getDemoVisibleReports();
         const filtered = actionStatusFilter === "ALL" ? list : list.filter((r) => r.status === actionStatusFilter);
         document.getElementById("actionsCount").textContent = `(${filtered.length}건)`;
         const box = document.getElementById("actionList");
@@ -3694,14 +4085,14 @@
 
     function getActiveWorkers() {
         const chron = [...getSiteEntries()].reverse();
-        const st = {};
-        chron.forEach((e) => { st[e.worker] = e.type === "입장"; });
+        const st = Object.create(null);
+        chron.forEach((e) => { st[canonicalDemoEntryLabel(e.worker)] = e.type === "입장"; });
         return Object.keys(st).filter((w) => st[w]);
     }
 
     function renderQrMini() {
         const user = getCurrentUser();
-        const workerLabel = `${user.name} (${user.team})`;
+        const workerLabel = demoWorkerLabel(user);
         const admin = isAdmin();
         document.getElementById("qrCurrentWorkerName").textContent = workerLabel;
 
@@ -3730,7 +4121,7 @@
         }
 
         // 오늘 내 식권 상태 동기화
-        const myTicket = getSiteMeals().find((m) => m.worker === workerLabel && m.dayKey === todayKey());
+        const myTicket = getSiteMeals().find((m) => demoWorkerMatches(user, m.worker) && m.dayKey === todayKey());
         const mealStatusEl = document.getElementById("mealStatus");
         if (myTicket) {
             mealStatusEl.textContent = `${workerLabel} · ${myTicket.used ? "오늘 식권 사용완료" : "오늘 식권 발급됨 (미사용)"}`;
@@ -3738,8 +4129,8 @@
             mealStatusEl.textContent = "오늘 식권 미발급";
         }
 
-        const scopedEntries = admin ? getSiteEntries() : getSiteEntries().filter((e) => e.worker === workerLabel);
-        const scopedMeals = admin ? getSiteMeals() : getSiteMeals().filter((m) => m.worker === workerLabel);
+        const scopedEntries = admin ? getSiteEntries() : getSiteEntries().filter((e) => demoWorkerMatches(user, e.worker));
+        const scopedMeals = admin ? getSiteMeals() : getSiteMeals().filter((m) => demoWorkerMatches(user, m.worker));
 
         const recent = document.getElementById("recentQrLogs");
         const combined = [
@@ -3942,6 +4333,8 @@
     }
 
     async function handleScannedQrText(decodedText) {
+        const session = demoAccount;
+        if (!session) return;
         const text = String(decodedText || "").trim();
         if (!text) return;
 
@@ -3951,6 +4344,7 @@
             const fIdx = getSiteFloors().findIndex((f) => f.id === zone.floorId);
             if (fIdx >= 0) {
                 await closeQrScannerModal();
+                if (demoAccount !== session) return;
                 syncFloor(fIdx);
                 const cfg = getFloorConfig(appState.siteId, zone.floorId);
                 const exists = cfg.sectors.some((sec) => sec.id === zone.sectorId);
@@ -3969,6 +4363,12 @@
             const workerName = text.slice(5).trim();
             if (workerName) {
                 await closeQrScannerModal();
+                if (demoAccount !== session) return;
+                const matches = getUsers().some((user) => demoWorkerLabel(user) === workerName);
+                if (!matches || (!isAdmin() && workerName !== demoWorkerLabel(getCurrentUser()))) {
+                    showToast("이 계정에서 사용할 수 없는 출입 QR이에요.", "amber");
+                    return;
+                }
                 const inside = getActiveWorkers().includes(workerName);
                 const nextType = inside ? "퇴장" : "입장";
                 appState.entryLogs.unshift({
@@ -3986,8 +4386,9 @@
         if (text.toUpperCase().startsWith("MEAL-")) {
             const ticket = getSiteMeals().find((m) => m.token.toUpperCase() === text.toUpperCase());
             await closeQrScannerModal();
-            if (!ticket) {
-                showToast(`등록되지 않은 식권 코드입니다 (${text})`, "amber");
+            if (demoAccount !== session) return;
+            if (!ticket || (!isAdmin() && !demoWorkerMatches(getCurrentUser(), ticket.worker))) {
+                showToast("이 계정에서 사용할 수 없는 식권 QR이에요.", "amber");
                 return;
             }
             if (ticket.used) {
@@ -4027,6 +4428,7 @@
 
     function initApp() {
         loadState();
+        appState.role = "worker";
         renderSiteSelect();
 
         document.getElementById("siteSelect").addEventListener("change", (e) => {
@@ -4073,34 +4475,7 @@
             showToast(`새 현장 '${name}' (${bCnt > 0 ? `지하 ${bCnt}층~` : ""}지상 ${gCnt}층) 생성 완료!`, "emerald");
         });
 
-        // 프로필 드롭다운 (선택한 인원의 역할에 맞춰 작업자/관리자 모드 자동 연동)
-        const userSel = document.getElementById("userProfileSelect");
         renderUserSelect();
-        userSel.addEventListener("change", (e) => {
-            const prevUserId = appState.userId;
-            const nextUserId = e.target.value;
-            const picked = getUsers().find((u) => u.id === nextUserId);
-            if (picked && picked.role === "admin" && !isAdmin()) {
-                openAdminPinModal(
-                    () => {
-                        appState.userId = nextUserId;
-                        saveState();
-                        setRole("admin");
-                    },
-                    () => {
-                        userSel.value = prevUserId;
-                    }
-                );
-                return;
-            }
-            appState.userId = nextUserId;
-            saveState();
-            if (picked && picked.role && picked.role !== appState.role) {
-                setRole(picked.role);
-            } else {
-                refreshAll();
-            }
-        });
 
         // 인원 등록·관리 모달 이벤트
         const openUserMgr = () => {
@@ -4152,24 +4527,6 @@
             showToast(`[${role === "admin" ? "관리자" : "작업자"}] ${name} (${team}) 등록 완료`, "emerald");
         });
 
-        // 역할 전환 (관리자 진입 시 4자리 PIN 확인)
-        document.getElementById("roleWorkerBtn").addEventListener("click", () => setRole("worker"));
-        document.getElementById("roleAdminBtn").addEventListener("click", () => {
-            if (isAdmin()) return;
-            openAdminPinModal(() => setRole("admin"));
-        });
-
-        // 관리자 PIN 모달 이벤트
-        document.getElementById("btnConfirmAdminPin").addEventListener("click", verifyAdminPin);
-        document.getElementById("btnCancelAdminPin").addEventListener("click", () => closeAdminPinModal(true));
-        document.getElementById("btnCloseAdminPin").addEventListener("click", () => closeAdminPinModal(true));
-        document.getElementById("adminPinModal").addEventListener("click", (e) => {
-            if (e.target.id === "adminPinModal") closeAdminPinModal(true);
-        });
-        document.getElementById("adminPinInput").addEventListener("keydown", (e) => {
-            if (e.key === "Enter") verifyAdminPin();
-        });
-
         // 탭 전환
         ["home", "report", "heatmap", "actions", "uwb"].forEach((t) => {
             document.getElementById(`tab-${t}`).addEventListener("click", () => setTab(t));
@@ -4195,7 +4552,12 @@
         });
         document.getElementById("uwbGlobalAlert").addEventListener("click", focusUwbLiveMap);
         document.getElementById("btnSeedSiteData").addEventListener("click", () => {
+            if (!isAdmin()) return;
+            const profiles = appState.demoProfiles;
             appState = buildSeedState();
+            appState.demoProfiles = profiles;
+            appState.role = demoAccount.role;
+            appState.userId = demoAccount.userId;
             saveState();
             renderSiteSelect();
             renderUserSelect();
@@ -4559,7 +4921,7 @@
 
         // 신고 등록
         document.getElementById("btnRegister").addEventListener("click", () => {
-            if (reportPhotoJobs || !selectedSectorId || !getReportSectors().some((s) => s.id === selectedSectorId)) {
+            if (!demoAccount || reportPhotoJobs || !selectedSectorId || !getReportSectors().some((s) => s.id === selectedSectorId)) {
                 updateReportLocationUI();
                 return;
             }
@@ -4579,7 +4941,8 @@
                 hazardType: document.getElementById("hazardSelect").value,
                 priority: document.getElementById("prioritySelect").value,
                 hazardDetail: document.getElementById("hazardDetail").value.trim(),
-                reporter: `${user.name} (${user.team})`,
+                reporter: demoDisplayLabel(user),
+                reporterUserId: user.id,
                 assignee: "미지정",
                 status: "접수",
                 date: new Date().toISOString(),
@@ -4595,7 +4958,7 @@
                     reason: isCorrected ? document.getElementById("correctionReasonSelect").value : "",
                     uncertain
                 } : null,
-                history: [{ status: "접수", at: new Date().toISOString(), by: `${user.name} (${user.team})` }]
+                history: [{ status: "접수", at: new Date().toISOString(), by: demoDisplayLabel(user) }]
             };
 
             appState.reports.unshift(rec);
@@ -4648,8 +5011,12 @@
         document.getElementById("resolvePhotoInput").addEventListener("change", async (e) => {
             const f = e.target.files && e.target.files[0];
             if (!f) return;
+            const session = demoAccount, generation = ++reportResolveGeneration;
+            const reportId = resolvingReportId;
             const compressed = await compressImage(f, 720);
+            if (!session || demoAccount !== session || generation !== reportResolveGeneration || resolvingReportId !== reportId) return;
             resolveTempPhoto = await uploadMediaToStorage(compressed, `resolved/${appState.siteId}`);
+            if (demoAccount !== session || generation !== reportResolveGeneration || resolvingReportId !== reportId) return;
             document.getElementById("resolvePhotoPreview").innerHTML = `<img src="${resolveTempPhoto}" alt="조치후" class="w-20 h-20 object-cover rounded-lg border border-slate-200">`;
         });
         document.getElementById("btnConfirmResolve").addEventListener("click", () => {
@@ -4742,7 +5109,7 @@
         // QR 출입·식권
         function doEntry(type) {
             const user = getCurrentUser();
-            const worker = `${user.name} (${user.team})`;
+            const worker = demoWorkerLabel(user);
             const inside = getActiveWorkers().includes(worker);
             if (type === "입장" && inside) { showToast(`${worker}님은 이미 입장 상태입니다.`, "amber"); return; }
             if (type === "퇴장" && !inside) { showToast(`${worker}님의 입장 기록이 없습니다.`, "amber"); return; }
@@ -4755,9 +5122,9 @@
 
         document.getElementById("btnMealQR").addEventListener("click", () => {
             const user = getCurrentUser();
-            const worker = `${user.name} (${user.team})`;
+            const worker = demoWorkerLabel(user);
             const day = todayKey();
-            const exists = getSiteMeals().find((m) => m.worker === worker && m.dayKey === day);
+            const exists = getSiteMeals().find((m) => demoWorkerMatches(user, m.worker) && m.dayKey === day);
             if (exists) { showToast(`오늘 식권이 이미 발급되었습니다 (${exists.used ? "사용완료" : "미사용"}).`, "amber"); return; }
             const token = `MEAL-${day.replace(/-/g, "")}-${Math.floor(1000 + Math.random() * 9000)}`;
             const box = document.getElementById("mealQrBox");
@@ -4771,8 +5138,8 @@
 
         document.getElementById("btnUseMealQR").addEventListener("click", () => {
             const user = getCurrentUser();
-            const worker = `${user.name} (${user.team})`;
-            const ticket = getSiteMeals().find((m) => m.worker === worker && m.dayKey === todayKey());
+            const worker = demoWorkerLabel(user);
+            const ticket = getSiteMeals().find((m) => demoWorkerMatches(user, m.worker) && m.dayKey === todayKey());
             if (!ticket) { showToast("오늘 발급된 식권이 없습니다.", "amber"); return; }
             if (ticket.used) { showToast("이미 사용 완료된 식권입니다! 중복 사용 차단.", "rose"); return; }
             ticket.used = true;
@@ -4782,10 +5149,10 @@
         });
 
         if (uwbExposureTimer) clearInterval(uwbExposureTimer);
-        uwbExposureTimer = setInterval(tickExposureAnalysis, 1000);
+        uwbExposureTimer = setInterval(() => { if (demoAccount) tickExposureAnalysis(); }, 1000);
 
         renderHeatmapChips();
-        setRole(ADMIN_PIN_ENABLED ? "worker" : (appState.role || "worker"), true);
+        bindDemoLogin();
         // 실제 카메라 QR 스캐너 이벤트 연결
         document.getElementById("btnScanZoneQR").addEventListener("click", () => openQrScannerModal("zone"));
         document.getElementById("btnScanCameraQR").addEventListener("click", () => openQrScannerModal("auto"));
@@ -4817,7 +5184,7 @@
         });
         document.getElementById("btnShowMyPassQR").addEventListener("click", () => {
             const u = getCurrentUser();
-            const worker = `${u.name} (${u.team})`;
+            const worker = demoWorkerLabel(u);
             const box = document.getElementById("mealQrBox");
             box.innerHTML = "";
             new QRCode(box, { text: `PASS:${worker}`, width: 100, height: 100 });
@@ -4837,8 +5204,7 @@
             });
         });
 
-        applyUrlQrAutoSelect();
-        initSupabaseRealtime();
+        // Open the existing connection after the trial sign-in screen.
     }
 
     window.addEventListener("pointerdown", () => { hasUserInteracted = true; }, { once: true });
